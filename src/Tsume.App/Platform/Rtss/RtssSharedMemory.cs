@@ -324,10 +324,10 @@ public static class RtssSharedMemory
 
     /// <summary>
     /// Writes <paramref name="text"/> (RTSS hypertext) into Tsume's own OSD slot, claiming a free slot (never slot 0,
-    /// which RTSS and MSI Afterburner use) the first time. With <paramref name="embedNativeFrametimeGraph"/>, the slot's
-    /// buffer starts with RTSS's native frametime graph, which the text draws with <c>&lt;OBJ=00000000&gt;</c>.
+    /// which RTSS and MSI Afterburner use) the first time. With <paramref name="frametimeGraph"/>, the slot's buffer
+    /// starts with RTSS's native frametime graph of that size in pixels, which the text draws with <c>&lt;OBJ=00000000&gt;</c>.
     /// </summary>
-    public static bool UpdateSlot(string text, bool embedNativeFrametimeGraph = false)
+    public static bool UpdateSlot(string text, (int Width, int Height)? frametimeGraph = null)
     {
         try
         {
@@ -359,7 +359,7 @@ public static class RtssSharedMemory
                     && slotOffset + OsdBufferOffset + OsdBufferCapacity <= capacity;
                 if (supportsBuffer)
                 {
-                    if (embedNativeFrametimeGraph) WriteNativeFrametimeGraph(view, slotOffset + OsdBufferOffset);
+                    if (frametimeGraph is { } graph) WriteNativeFrametimeGraph(view, slotOffset + OsdBufferOffset, graph.Width, graph.Height);
                     else view.Write(slotOffset + OsdBufferOffset, 0u);
                 }
 
@@ -733,17 +733,17 @@ public static class RtssSharedMemory
     }
 
     /// <summary>
-    /// RTSS's own frametime graph (0 to 50 ms), drawn by RTSS every frame from its own history: 24 character cells
-    /// wide and 2 tall, so it scales with the OSD font.
+    /// RTSS's own frametime graph (0 to 50 ms), drawn by RTSS every frame from its own history, <paramref name="width"/>
+    /// by <paramref name="height"/> pixels.
     /// </summary>
-    private static void WriteNativeFrametimeGraph(MemoryMappedViewAccessor view, long bufferOffset)
+    private static void WriteNativeFrametimeGraph(MemoryMappedViewAccessor view, long bufferOffset, int width, int height)
     {
         var header = new EmbeddedGraphHeader
         {
             Signature = GraphSignature,
             Size = (uint)Marshal.SizeOf<EmbeddedGraphHeader>(),
-            Width = -24,
-            Height = -2,
+            Width = width,
+            Height = height,
             Margin = 1,
             Flags = GraphFlagFrametime | GraphFlagFilled,
             Min = 0f,

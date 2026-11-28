@@ -814,10 +814,10 @@
   <data name="RtssThemeEssential" xml:space="preserve"><value>Essential</value></data>
   <data name="RtssThemeClassic" xml:space="preserve"><value>Classic</value></data>
   <data name="RtssThemeDetail" xml:space="preserve"><value>Switches instantly, even in a game.</value></data>
-  <data name="RtssClassicFpsDetail" xml:space="preserve"><value>The frame rate.</value></data>
-  <data name="RtssClassicBarDetail" xml:space="preserve"><value>FPS and a frametime graph, then temperature, power limit, system draw and battery.</value></data>
-  <data name="RtssClassicDetailedDetail" xml:space="preserve"><value>One line: API, FPS, frametime, CPU, GPU, system draw, battery, memory and fan.</value></data>
-  <data name="RtssClassicFullDetail" xml:space="preserve"><value>One line per group: CPU, GPU, system, battery, memory, fan, clock, FPS and frametime.</value></data>
+  <data name="RtssClassicFpsDetail" xml:space="preserve"><value>The frame rate in a small box.</value></data>
+  <data name="RtssClassicBarDetail" xml:space="preserve"><value>One row: FPS, frametime graph, CPU, GPU, RAM, VRAM and battery.</value></data>
+  <data name="RtssClassicDetailedDetail" xml:space="preserve"><value>A table of GPU, CPU, VRAM, RAM, battery and FPS, with a frametime graph.</value></data>
+  <data name="RtssClassicFullDetail" xml:space="preserve"><value>Adds fan speed, power limit, resolution and the time.</value></data>
 
   <data name="RtssPositionHeading" xml:space="preserve"><value>{0} position</value></data>
   <data name="RtssAlignTopLeft" xml:space="preserve"><value>Top left</value></data>

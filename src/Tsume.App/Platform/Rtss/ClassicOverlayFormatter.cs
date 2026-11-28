@@ -24,150 +24,247 @@ public sealed record ClassicOverlayFrame
 }
 
 /// <summary>
-/// Builds the Classic overlay's RTSS hypertext in the style of MSI Claw's Motion Assistant OSD: coloured group names,
-/// white values, half-size units, white <c>|</c> separators and RTSS's own frametime graph. Each Tsume level maps to one
-/// of its layouts: FPS alone, Simple, One line and Full. The text goes into Tsume's own RTSS slot, so a level, theme or
-/// position change shows on the next frame without restarting RTSS.
+/// Builds the Classic overlay's RTSS hypertext in the style of MangoHud's default HUD (MIT, flightlessmango): a dark
+/// translucent box, coloured group names, white right-aligned values with small units, purple dividers in the
+/// horizontal layout and a green frametime graph. Tsume's levels follow MangoHud's presets: FPS only, Horizontal,
+/// Extended and Detailed.
+/// The text is a set of positioned layers, written the way RTSS's OverlayEditor writes its own, into Tsume's own RTSS
+/// slot, so a level, theme or position change shows on the next frame without restarting RTSS.
 /// </summary>
 public static class ClassicOverlayFormatter
 {
-    private const string AppColor = "50B0FF";
-    private const string FpsColor = "A0FF50";
-    private const string FrametimeColor = "FF8080";
-    private const string SeparatorColor = "FFFFFF";
-    private const string ValueColor = "FFFFFF";
-    private const string AlarmColor = "F06060";
-    private const string CpuColor = "80FFFF";
-    private const string GpuColor = "FF90FF";
-    private const string SysColor = "FF8080";
-    private const string BatColor = "FFFF80";
-    private const string MemColor = "FFA050";
-    private const string FanColor = "9090FF";
-    private const string TdpColor = "F06060";
+    // MangoHud's default colours (overlay_params.cpp). Fills are AARRGGBB.
+    private const string BoxFill = "80020202";       // background_color 020202 at background_alpha 0.5
+    private const string SeparatorFill = "FFAD64C1"; // horizontal_separator_color
+    private const string GpuColor = "2E9762";
+    private const string CpuColor = "2E97CB";
+    private const string VramColor = "AD64C1";
+    private const string RamColor = "C26693";
+    private const string EngineColor = "EB5B5B";
+    private const string BatteryColor = "FF9078";
+    private const string TextColor = "FFFFFF";
+    private const string FrametimeColor = "00FF00";
+    private const string AlarmColor = "FF453A";
 
-    private const string Graph = "<OBJ=00000000>";
-
-    /// <summary>
-    /// Text size in percent of the OSD font, and the units' size. While OverlayEditor's Essential layout is loaded it
-    /// sets that font to 14 px, so these give 18 px text and 9 px units, the size of Afterburner's default OSD.
-    /// </summary>
-    private const int TextSize = 130;
-    private const int UnitSize = 65;
     private const string Missing = "--";
 
-    /// <summary>True when <paramref name="level"/> draws RTSS's frametime graph, which the slot's buffer must then hold.</summary>
-    public static bool UsesFrametimeGraph(RtssOverlayLevel level) => level >= RtssOverlayLevel.Bar;
+    /// <summary>
+    /// Text size in percent of the OSD font, and the units' size (MangoHud draws units at 55%). While OverlayEditor's
+    /// Essential layout is loaded it sets that font to 14 px, so these give 18 px text and 10 px units.
+    /// </summary>
+    private const int TextSize = 130;
+    private const int UnitSize = 72;
 
-    /// <summary>The hypertext for <paramref name="level"/>, placed at <paramref name="x"/>, <paramref name="y"/> in the game's frame.</summary>
+    // Layout grid for 18 px text.
+    private const int Pad = 8;
+    private const int LineHeight = 24;
+    private const int ValueWidth = 46;     // right-aligned value cell: four digits
+    private const int UnitGap = 2;
+    private const int UnitWidth = 24;      // room for "MHz", "GiB", "FPS"
+
+    // Vertical table (Extended and Detailed): name, then three value columns ending at these x positions.
+    private const int TableWidth = 344;
+    private static readonly int[] TableColumns = [140, 222, 304];
+    private const int GraphCaptionHeight = 18;
+    private const int TableGraphHeight = 40;
+
+    // Horizontal row (Bar).
+    private const int RowHeight = 32;
+    private const int RowGraphWidth = 150;
+    private const int RowGraphHeight = 24;
+
+    /// <summary>The box <paramref name="level"/> is drawn in, for placement and the touch-drag handle.</summary>
+    public static (int Width, int Height) GetSize(RtssOverlayLevel level) => level switch
+    {
+        RtssOverlayLevel.Fps      => (Pad + ValueWidth + Pad, RowHeight),
+        RtssOverlayLevel.Bar      => (HorizontalWidth, RowHeight),
+        RtssOverlayLevel.Detailed => (TableWidth, TableHeight(ExtendedRows)),
+        RtssOverlayLevel.Full     => (TableWidth, TableHeight(DetailedRows)),
+        _                         => (0, 0),
+    };
+
+    /// <summary>The size in pixels of RTSS's frametime graph for <paramref name="level"/>, or null when it has none.</summary>
+    public static (int Width, int Height)? FrametimeGraphSize(RtssOverlayLevel level) => level switch
+    {
+        RtssOverlayLevel.Bar => (RowGraphWidth, RowGraphHeight),
+        RtssOverlayLevel.Detailed or RtssOverlayLevel.Full => (TableWidth - 2 * Pad, TableGraphHeight),
+        _ => null,
+    };
+
+    /// <summary>The hypertext for <paramref name="level"/>, with its top-left corner at <paramref name="x"/>, <paramref name="y"/> in the game's frame.</summary>
     public static string Format(RtssOverlayLevel level, ClassicOverlayFrame frame, int x, int y)
     {
-        var text = new StringBuilder(1024);
-
-        // The position comes first: Tsume finds the drawn overlay by it (RtssSharedMemory.IsTsumeSlotAtPosition).
-        // <A0=-3> right-aligns values in a three-character field. <S0> is the text size and <S1> the units' size.
-        text.Append(CultureInfo.InvariantCulture, $"<P={x},{y}><A0=-3><S0={TextSize}><S1={UnitSize}><S0>");
+        var hud = new Hud(x, y);
 
         switch (level)
         {
             case RtssOverlayLevel.Fps:
-                AppendFps(text);
+                FormatFpsOnly(hud);
                 break;
             case RtssOverlayLevel.Bar:
-                AppendSimple(text, frame);
+                FormatHorizontal(hud, frame);
                 break;
             case RtssOverlayLevel.Detailed:
-                AppendOneLine(text, frame);
+                FormatTable(hud, ExtendedRows(frame));
                 break;
             case RtssOverlayLevel.Full:
-                AppendFull(text, frame);
+                FormatTable(hud, DetailedRows(frame));
                 break;
         }
 
-        return text.ToString();
+        return hud.ToString();
     }
 
-    // FPS: the frame rate alone.
-    private static void AppendFps(StringBuilder text) =>
-        text.Append($"<C={AppColor}>FPS <C><C={FpsColor}><A0><FR><A><C>");
-
-    // Simple: FPS and the frametime graph, then temperature, power limit, system draw and battery.
-    private static void AppendSimple(StringBuilder text, ClassicOverlayFrame frame)
+    // Preset 1, FPS only: the frame rate in a small box.
+    private static void FormatFpsOnly(Hud hud)
     {
-        text.Append($"<C={AppColor}>FPS <C><C={FpsColor}><A0><FR><A><C><C={FrametimeColor}> {Graph}<C>");
-        AppendField(text, "TMP", CpuColor, TempValue(frame), "C", TempColor(frame));
-        AppendField(text, "TDP", TdpColor, Whole(frame.TdpWatts), "W");
-        AppendField(text, "SYS", SysColor, Whole(SystemWatts(frame)), "W");
-        AppendField(text, "BAT", BatColor, Whole(frame.Battery?.Percent), "%");
+        var (width, height) = GetSize(RtssOverlayLevel.Fps);
+        hud.Box(width, height);
+        hud.Value(Pad + ValueWidth, (RowHeight - LineHeight) / 2, "<FR>", TextColor);
     }
 
-    // One line: API, FPS, graph and frametime, then CPU, GPU, system draw, battery, memory and fan.
-    private static void AppendOneLine(StringBuilder text, ClassicOverlayFrame frame)
+    // Preset 2, Horizontal: FPS, graph, CPU, GPU, RAM, VRAM and battery in one row, split by purple dividers.
+    private static void FormatHorizontal(Hud hud, ClassicOverlayFrame frame)
     {
-        text.Append($"<C={AppColor}><APP> <C><C={FpsColor}><A0><FR><A>{Unit("FPS")}<C>");
-        text.Append($"<C={FrametimeColor}> {Graph} <A0><FT><A>{Unit("MS")}<C>");
+        hud.Box(HorizontalWidth, RowHeight);
+        var y = (RowHeight - LineHeight) / 2;
+        var x = Pad;
 
-        text.Append($"<C={SeparatorColor}> | <C><C={CpuColor}>CPU <C><C={ValueColor}>");
-        text.Append(Whole(frame.CpuPercent)).Append(Unit("%")).Append(' ');
-        text.Append(Decimal(frame.CpuClockMhz / 1000.0)).Append(Unit("G")).Append("<C>");
-
-        text.Append($"<C={SeparatorColor}> | <C><C={GpuColor}>GPU <C><C={ValueColor}>");
-        text.Append(Whole(frame.GpuPercent)).Append(Unit("%")).Append(' ');
-        text.Append(Whole(frame.GpuWatts)).Append(Unit("W")).Append("<C>");
-
-        AppendField(text, "SYS", SysColor, Whole(SystemWatts(frame)), "W");
-        AppendField(text, "BAT", BatColor, Whole(frame.Battery?.Percent), "%");
-        AppendField(text, "MEM", MemColor, Whole(frame.RamPercent), "%");
-        AppendField(text, "FAN", FanColor, Whole(frame.FanRpm), "");
-    }
-
-    // Full: one line per group, then the clock, the API with the frame rate, and the graph with the frametime.
-    private static void AppendFull(StringBuilder text, ClassicOverlayFrame frame)
-    {
-        text.Append($"<C={CpuColor}>CPU:<C><C={ValueColor}> ");
-        text.Append(Whole(frame.CpuPercent)).Append(Unit("%")).Append(' ');
-        text.Append(Whole(frame.CpuClockMhz)).Append(Unit("MHz")).Append(' ');
-        text.Append($"<C={TempColor(frame)}>").Append(TempValue(frame)).Append(Unit("C")).Append("<C> ");
-        text.Append(Whole(frame.CpuWatts)).Append(Unit("W")).Append("<C>\n");
-
-        text.Append($"<C={GpuColor}>GPU:<C><C={ValueColor}> ");
-        text.Append(Whole(frame.GpuPercent)).Append(Unit("%")).Append(' ');
-        text.Append(Decimal(frame.GpuVramMb / 1024.0)).Append(Unit("GB")).Append(' ');
-        text.Append(Whole(frame.GpuWatts)).Append(Unit("W")).Append("<C>\n");
-
-        text.Append($"<C={SysColor}>SYS:<C><C={ValueColor}> ").Append(Whole(SystemWatts(frame))).Append(Unit("W")).Append("<C>\n");
-
-        text.Append($"<C={BatColor}>BAT:<C><C={ValueColor}> ").Append(Whole(frame.Battery?.Percent)).Append(Unit("%"));
-        if (frame.Battery?.EstimatedMinutes is { } minutes)
+        foreach (var item in HorizontalItems(frame))
         {
-            text.Append(' ');
-            if (minutes >= 60) text.Append(Whole(minutes / 60)).Append(Unit("h")).Append(' ');
-            text.Append(Whole(minutes % 60)).Append(Unit("min"));
+            if (x > Pad)
+            {
+                hud.Separator(x - Pad / 2 - 1, 6, RowHeight - 12);
+            }
+
+            if (item.IsGraph)
+            {
+                hud.Graph(x, (RowHeight - RowGraphHeight) / 2);
+                x += RowGraphWidth + Pad;
+                continue;
+            }
+
+            hud.Label(x, y, item.Name, item.NameColor);
+            x += item.NameWidth;
+            foreach (var reading in item.Readings)
+            {
+                x += ValueWidth;
+                hud.Value(x, y, reading.Value, reading.Color);
+                if (reading.Unit.Length > 0) hud.Unit(x, y, reading.Unit);
+                x += UnitGap + UnitWidth;
+            }
+            x += Pad;
         }
-        text.Append("<C>\n");
-
-        text.Append($"<C={MemColor}>MEM:<C><C={ValueColor}> ").Append(Decimal(frame.RamUsedGb)).Append(Unit("GB")).Append("<C>\n");
-        text.Append($"<C={FanColor}>FAN:<C><C={ValueColor}> ").Append(Whole(frame.FanRpm)).Append(Unit("RPM")).Append("<C>\n");
-        text.Append($"  <C={FanColor}><TIME=%H:%M:%S><C>\n");
-        text.Append($"<C={AppColor}><APP> <RES><C>  <C={FpsColor}><FR>{Unit("FPS")}<C>\n");
-        text.Append($"<C={FrametimeColor}>{Graph}<FT>{Unit("MS")}<C>");
     }
 
-    /// <summary><c>| NAME value unit</c>, as Motion Assistant separates its readings.</summary>
-    private static void AppendField(
-        StringBuilder text, string name, string nameColor, string value, string unit, string valueColor = ValueColor)
+    // Presets 3 and 4, Extended and Detailed: one group per row in a table, then the frametime graph.
+    private static void FormatTable(Hud hud, IReadOnlyList<Row> rows)
     {
-        text.Append($"<C={SeparatorColor}> | <C><C={nameColor}>{name} <C><C={valueColor}>");
-        text.Append(value);
-        if (unit.Length > 0) text.Append(Unit(unit));
-        text.Append("<C>");
+        var height = TableHeight(rows);
+        hud.Box(TableWidth, height);
+
+        var y = Pad / 2;
+        foreach (var row in rows)
+        {
+            if (row.Name.Length > 0) hud.Label(Pad, y, row.Name, row.NameColor);
+            for (var i = 0; i < row.Readings.Count && i < TableColumns.Length; i++)
+            {
+                var reading = row.Readings[i];
+                if (reading.Value.Length == 0) continue;
+                hud.Value(TableColumns[i], y, reading.Value, reading.Color);
+                if (reading.Unit.Length > 0) hud.Unit(TableColumns[i], y, reading.Unit);
+            }
+            y += LineHeight;
+        }
+
+        y += Pad / 2;
+        hud.Caption(Pad, y, "Frametime", EngineColor);
+        y += GraphCaptionHeight;
+        hud.Graph(Pad, y);
     }
 
-    private static string Unit(string unit) => $"<S1>{unit}<S0>";
+    private static int TableHeight(Func<ClassicOverlayFrame, IReadOnlyList<Row>> rows) => TableHeight(rows(new ClassicOverlayFrame()));
 
-    private static string TempValue(ClassicOverlayFrame frame) => Whole(frame.CpuTempC);
+    private static int TableHeight(IReadOnlyList<Row> rows) =>
+        Pad / 2 + rows.Count * LineHeight + Pad / 2 + GraphCaptionHeight + TableGraphHeight + Pad;
 
-    private static string TempColor(ClassicOverlayFrame frame) =>
-        frame.CpuTempC is { } temp && temp >= frame.TempHotC ? AlarmColor : ValueColor;
+    private static IReadOnlyList<Row> ExtendedRows(ClassicOverlayFrame frame) =>
+    [
+        new("GPU", GpuColor, [Load(frame.GpuPercent), Watts(frame.GpuWatts)]),
+        new("CPU", CpuColor, [Load(frame.CpuPercent), Temp(frame), new(Whole(frame.CpuClockMhz), "MHz")]),
+        new("", CpuColor, [Watts(frame.CpuWatts)]),
+        new("VRAM", VramColor, [new(Gib(frame.GpuVramMb / 1024.0), "GiB")]),
+        new("RAM", RamColor, [new(Gib(frame.RamUsedGb), "GiB")]),
+        BatteryRow(frame),
+        new("<APP>", EngineColor, [new("<FR>", "FPS"), new("<FT>", "ms")]),
+    ];
+
+    private static IReadOnlyList<Row> DetailedRows(ClassicOverlayFrame frame)
+    {
+        var rows = new List<Row>(ExtendedRows(frame));
+        var engine = rows[^1];
+        rows.RemoveAt(rows.Count - 1);
+
+        rows.Add(new("FAN", TextColor, [new(Whole(frame.FanRpm), "RPM")]));
+        rows.Add(new("TDP", EngineColor, [Watts(frame.TdpWatts)]));
+        rows.Add(engine);
+        // The resolution is wide, so the clock goes in the last column.
+        rows.Add(new("<RES>", EngineColor, [Empty, Empty, new("<TIME=%H:%M>", "")]));
+        return rows;
+    }
+
+    private static Row BatteryRow(ClassicOverlayFrame frame)
+    {
+        var battery = frame.Battery;
+        List<Reading> readings = [Load(battery?.Percent)];
+        if (SystemWatts(frame) is { } watts) readings.Add(Watts(watts));
+        if (battery?.EstimatedMinutes is { } minutes)
+            readings.Add(new(string.Create(CultureInfo.InvariantCulture, $"{minutes / 60}:{minutes % 60:00}"), ""));
+        return new("BATT", BatteryColor, readings);
+    }
+
+    private static IEnumerable<HorizontalItem> HorizontalItems(ClassicOverlayFrame frame)
+    {
+        yield return new("FPS", EngineColor, 40, [new("<FR>", "")]);
+        yield return HorizontalItem.Graph;
+        yield return new("CPU", CpuColor, 40, [Load(frame.CpuPercent), Watts(frame.CpuWatts)]);
+        yield return new("GPU", GpuColor, 40, [Load(frame.GpuPercent), Watts(frame.GpuWatts)]);
+        yield return new("RAM", RamColor, 44, [new(Gib(frame.RamUsedGb), "GiB")]);
+        yield return new("VRAM", VramColor, 52, [new(Gib(frame.GpuVramMb / 1024.0), "GiB")]);
+
+        List<Reading> battery = [Load(frame.Battery?.Percent)];
+        if (SystemWatts(frame) is { } watts) battery.Add(Watts(watts));
+        yield return new("BATT", BatteryColor, 52, battery);
+    }
+
+    /// <summary>The Bar level's width: each group's name, cells and padding, plus the graph.</summary>
+    private static int HorizontalWidth
+    {
+        get
+        {
+            var width = Pad;
+            foreach (var item in HorizontalItems(new ClassicOverlayFrame { Battery = new Battery.Reading(0, false, -1, Battery.Flow.Draining) }))
+            {
+                width += item.IsGraph
+                    ? RowGraphWidth + Pad
+                    : item.NameWidth + item.Readings.Count * (ValueWidth + UnitGap + UnitWidth) + Pad;
+            }
+            return width;
+        }
+    }
+
+    /// <summary>An empty table cell.</summary>
+    private static readonly Reading Empty = new("", "");
+
+    private static Reading Load(int? percent) => new(Whole(percent), "%");
+
+    private static Reading Watts(double? watts) => new(Whole(watts), "W");
+
+    private static Reading Watts(int? watts) => new(Whole(watts), "W");
+
+    private static Reading Temp(ClassicOverlayFrame frame) =>
+        new(Whole(frame.CpuTempC), "°C",
+            frame.CpuTempC is { } temp && temp >= frame.TempHotC ? AlarmColor : TextColor);
 
     /// <summary>What the machine draws from its battery; unknown on wall power.</summary>
     private static double? SystemWatts(ClassicOverlayFrame frame) =>
@@ -179,6 +276,60 @@ public static class ClassicOverlayFormatter
     private static string Whole(int? value) =>
         value is { } v ? v.ToString(CultureInfo.InvariantCulture) : Missing;
 
-    private static string Decimal(double? value) =>
+    private static string Gib(double? value) =>
         value is { } v && double.IsFinite(v) ? v.ToString("0.0", CultureInfo.InvariantCulture) : Missing;
+
+    private sealed record Reading(string Value, string Unit, string Color = TextColor);
+
+    private sealed record Row(string Name, string NameColor, IReadOnlyList<Reading> Readings);
+
+    private sealed record HorizontalItem(string Name, string NameColor, int NameWidth, IReadOnlyList<Reading> Readings)
+    {
+        public static readonly HorizontalItem Graph = new("", "", 0, []);
+
+        public bool IsGraph => ReferenceEquals(this, Graph);
+    }
+
+    /// <summary>
+    /// Writes RTSS layers the way OverlayEditor does: <c>&lt;P=x,y&gt;&lt;Ln&gt;</c>, an optional fill
+    /// (<c>&lt;C=AARRGGBB&gt;&lt;B=0,0&gt;\b&lt;C&gt;</c>), an optional extent <c>&lt;E=w,h,align&gt;</c>, then the text.
+    /// </summary>
+    private sealed class Hud(int originX, int originY)
+    {
+        private readonly StringBuilder _text = new(2048);
+        private int _layer;
+
+        public void Box(int width, int height) =>
+            Layer(0, 0, $"<C={BoxFill}><B=0,0>\b<C><E={width},{height}> ");
+
+        public void Separator(int x, int y, int height) =>
+            Layer(x, y, $"<C={SeparatorFill}><B=0,0>\b<C><E=2,{height}> ");
+
+        public void Label(int x, int y, string name, string color) =>
+            Layer(x, y, $"<S={TextSize}><C={color}>{name}<C><S>");
+
+        /// <summary>A value right-aligned so that it ends at <paramref name="right"/>.</summary>
+        public void Value(int right, int y, string value, string color) =>
+            Layer(right - ValueWidth, y, $"<E={ValueWidth},{LineHeight},2><S={TextSize}><C={color}>{value}<C><S>\r");
+
+        /// <summary>A small unit raised to the top of the line, just after a value ending at <paramref name="right"/>.</summary>
+        public void Unit(int right, int y, string unit) =>
+            Layer(right + UnitGap, y + 2, $"<S={UnitSize}><C={TextColor}>{unit}<C><S>");
+
+        public void Caption(int x, int y, string text, string color) =>
+            Layer(x, y, $"<S={UnitSize}><C={color}>{text}<C><S>");
+
+        public void Graph(int x, int y) =>
+            Layer(x, y, $"<C={FrametimeColor}><OBJ=00000000><C>");
+
+        private void Layer(int x, int y, string body)
+        {
+            // The box comes first, so the slot's text starts with the overlay's own position:
+            // Tsume finds the drawn overlay by it (RtssSharedMemory.IsTsumeSlotAtPosition).
+            _text.Append(CultureInfo.InvariantCulture, $"<P={originX + x},{originY + y}><L{_layer++}>");
+            _text.Append(body);
+        }
+
+        public override string ToString() => _text.ToString();
+    }
 }

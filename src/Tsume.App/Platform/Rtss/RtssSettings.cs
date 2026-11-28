@@ -23,7 +23,7 @@ public enum RtssOverlayTheme
     /// <summary>realHfde's Essential Dark panels with usage rings.</summary>
     Essential = 0,
 
-    /// <summary>MSI Claw Motion Assistant-style text: coloured group names, white values and <c>|</c> separators.</summary>
+    /// <summary>MangoHud-style HUD: a dark translucent box, coloured group names and white values.</summary>
     Classic = 1,
 }
 
@@ -70,18 +70,8 @@ public static class RtssOverlayMetrics
     public static (int Width, int Height) GetSize(RtssOverlayLevel level) =>
         Theme == RtssOverlayTheme.Classic ? GetClassicSize(level) : GetEssentialSize(level);
 
-    /// <summary>
-    /// The Classic overlay's approximate box: its text is 18 px, about 11 x 24 px per character. RTSS sizes text
-    /// itself, so this only guides placement and the touch-drag handle.
-    /// </summary>
-    private static (int Width, int Height) GetClassicSize(RtssOverlayLevel level) => level switch
-    {
-        RtssOverlayLevel.Fps      => (99, 24),
-        RtssOverlayLevel.Bar      => (792, 48),
-        RtssOverlayLevel.Detailed => (1166, 48),
-        RtssOverlayLevel.Full     => (286, 264),
-        _                         => (0, 0),
-    };
+    /// <summary>The Classic overlay's box, as its formatter lays it out.</summary>
+    private static (int Width, int Height) GetClassicSize(RtssOverlayLevel level) => ClassicOverlayFormatter.GetSize(level);
 
     private static (int Width, int Height) GetEssentialSize(RtssOverlayLevel level) => level switch
     {

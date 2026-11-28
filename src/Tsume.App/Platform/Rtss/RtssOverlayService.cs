@@ -712,7 +712,7 @@ public sealed class RtssOverlayService : IDisposable
 
         var (_, hotC) = CurrentTempThresholds();
         var text = ClassicOverlayFormatter.Format(level, frame with { TempHotC = hotC }, x, y);
-        var written = RtssSharedMemory.UpdateSlot(text, ClassicOverlayFormatter.UsesFrametimeGraph(level));
+        var written = RtssSharedMemory.UpdateSlot(text, ClassicOverlayFormatter.FrametimeGraphSize(level));
         lock (_gate) _classicSlotWritten = written;
     }
 
