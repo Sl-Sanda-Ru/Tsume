@@ -71,15 +71,15 @@ public static class RtssOverlayMetrics
         Theme == RtssOverlayTheme.Classic ? GetClassicSize(level) : GetEssentialSize(level);
 
     /// <summary>
-    /// The Classic overlay's approximate box with RTSS's default OSD font (Unispace 9 px at zoom 2: 11 x 24 px cells).
-    /// RTSS sizes text itself, so this only guides placement and the touch-drag handle.
+    /// The Classic overlay's approximate box: its text is drawn at 200% of RTSS's OSD font, about 15 x 36 px per
+    /// character. RTSS sizes text itself, so this only guides placement and the touch-drag handle.
     /// </summary>
     private static (int Width, int Height) GetClassicSize(RtssOverlayLevel level) => level switch
     {
-        RtssOverlayLevel.Fps      => (99, 24),
-        RtssOverlayLevel.Bar      => (792, 48),
-        RtssOverlayLevel.Detailed => (1166, 48),
-        RtssOverlayLevel.Full     => (286, 264),
+        RtssOverlayLevel.Fps      => (135, 36),
+        RtssOverlayLevel.Bar      => (1080, 72),
+        RtssOverlayLevel.Detailed => (1590, 72),
+        RtssOverlayLevel.Full     => (390, 396),
         _                         => (0, 0),
     };
 
