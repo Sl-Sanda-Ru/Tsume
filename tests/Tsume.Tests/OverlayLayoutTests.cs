@@ -11,7 +11,7 @@ namespace Tsume.Tests;
 /// </summary>
 public sealed partial class OverlayLayoutTests
 {
-    [GeneratedRegex(@"<E=(\d+),(\d+)><I=")]
+    [GeneratedRegex(@"^Text=<P=%PX_0%,%PY_0%><L\d+><E=(\d+),(\d+)>")]
     private static partial Regex PanelExtentRegex();
 
     [GeneratedRegex(@"^VisibilitySource=Tsume level (\d) visible$")]
@@ -49,7 +49,7 @@ public sealed partial class OverlayLayoutTests
                 continue;
             }
 
-            if (level is { } current && line.StartsWith("Text=", StringComparison.Ordinal)
+            if (level is { } current
                 && PanelExtentRegex().Match(line) is { Success: true } extent)
             {
                 panels.TryAdd((RtssOverlayLevel)current, (int.Parse(extent.Groups[1].Value, CultureInfo.InvariantCulture), int.Parse(extent.Groups[2].Value, CultureInfo.InvariantCulture)));

@@ -23,7 +23,7 @@ public enum RtssOverlayTheme
     /// <summary>realHfde's Essential Dark panels with usage rings.</summary>
     Essential = 0,
 
-    /// <summary>MSI Afterburner-style text: coloured group labels and large green values.</summary>
+    /// <summary>The stock MSI Afterburner OSD look: Unispace text, orange values and coloured group names.</summary>
     Classic = 1,
 }
 

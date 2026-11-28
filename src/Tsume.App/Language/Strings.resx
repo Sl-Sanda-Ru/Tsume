@@ -814,10 +814,10 @@
   <data name="RtssThemeEssential" xml:space="preserve"><value>Essential</value></data>
   <data name="RtssThemeClassic" xml:space="preserve"><value>Classic</value></data>
   <data name="RtssThemeDetail" xml:space="preserve"><value>Changing the theme restarts RTSS. While a game is running, the new theme appears after you close it.</value></data>
-  <data name="RtssClassicFpsDetail" xml:space="preserve"><value>The frame rate in large green text.</value></data>
-  <data name="RtssClassicBarDetail" xml:space="preserve"><value>Two rows: CPU and GPU usage and power, FPS, 1% low, temperature and frametime.</value></data>
-  <data name="RtssClassicDetailedDetail" xml:space="preserve"><value>Afterburner-style rows for CPU, GPU and FPS, with clocks, RAM, VRAM, lows and a frametime graph.</value></data>
-  <data name="RtssClassicFullDetail" xml:space="preserve"><value>A side column with every reading on its own line and a frametime graph.</value></data>
+  <data name="RtssClassicFpsDetail" xml:space="preserve"><value>The 3D API and frame rate.</value></data>
+  <data name="RtssClassicBarDetail" xml:space="preserve"><value>GPU, CPU and framerate lines with usage, clocks, power, temperature and frametime.</value></data>
+  <data name="RtssClassicDetailedDetail" xml:space="preserve"><value>Adds VRAM, RAM, 1% and 0.1% lows and a frametime graph.</value></data>
+  <data name="RtssClassicFullDetail" xml:space="preserve"><value>A side column with one reading per line and a frametime graph.</value></data>
 
   <data name="RtssPositionHeading" xml:space="preserve"><value>{0} position</value></data>
   <data name="RtssAlignTopLeft" xml:space="preserve"><value>Top left</value></data>
