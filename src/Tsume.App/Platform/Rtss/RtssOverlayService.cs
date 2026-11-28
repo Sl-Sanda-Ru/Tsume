@@ -19,6 +19,8 @@ namespace Tsume.App.Platform.Rtss;
 /// Only toggling Tsume's overlay on/off (or an install upgrade) updates <c>OverlayEditor.cfg</c>, and any
 /// RTSS restart is deferred while a 3D game is hooked so running games are never crashed mid-session.
 /// When Tsume exits, the shared-memory handle closes and the overlay disappears automatically.
+/// The Classic theme is drawn instead by Tsume itself, as hypertext in its own RTSS OSD slot: while it shows, Essential
+/// is hidden by publishing level 0, so switching theme is as live as switching level.
 /// </summary>
 public sealed class RtssOverlayService : IDisposable
 {
@@ -32,6 +34,7 @@ public sealed class RtssOverlayService : IDisposable
     private readonly RtssHooks _hooks = new();
     private readonly AidaSensorBridge _aida = new();
     private readonly EnergyMeterTelemetry _energy = new();
+    private readonly SystemTelemetry _system = new();
     private readonly Lock _gate = new();
     private readonly Lock _publishGate = new();
     private readonly SemaphoreSlim _sync = new(1, 1);
@@ -52,7 +55,13 @@ public sealed class RtssOverlayService : IDisposable
     private nint _frameHwnd;
     private uint _frameHwndPid;
     private (int Width, int Height) _publishedFrame;
+    private ClassicOverlayFrame _classicFrame = new();
+    private bool _classicSlotWritten;
+    private int _classicTick;
     private bool _disposed;
+
+    /// <summary>Ask the helper for the power limit only every few ticks: the full snapshot costs more than a reading.</summary>
+    private const int ClassicSnapshotEveryTicks = 5;
 
     public RtssOverlayService(HelperClient helper, SavedState state)
     {
@@ -63,6 +72,8 @@ public sealed class RtssOverlayService : IDisposable
         // Settings saved before OverlayClaimed existed: a level already in use counts as having been picked.
         if (_settings.Level != RtssOverlayLevel.Off && !_settings.OverlayClaimed)
             _settings = _settings with { OverlayClaimed = true };
+
+        RtssOverlayMetrics.Theme = _settings.Theme;
     }
 
     /// <summary>Raised (off the UI thread) after Tsume restarted RTSS so it loads a new overlay theme.</summary>
@@ -87,6 +98,15 @@ public sealed class RtssOverlayService : IDisposable
     private bool IsOverlayPluginWanted => _state.ShowRtss && _settings.UseTsumeOverlay && _settings.OverlayClaimed;
 
     private bool IsOverlayVisibleWanted => IsOverlayPluginWanted && _settings.Level != RtssOverlayLevel.Off;
+
+    private bool IsClassic => _settings.Theme == RtssOverlayTheme.Classic;
+
+    /// <summary>The level OverlayEditor is told to draw: none while Classic draws the overlay itself.</summary>
+    private int AidaLevel(RtssOverlayLevel level) => IsClassic ? 0 : (int)level;
+
+    /// <summary>The Classic overlay needs the loop at every level, to keep its own slot written across RTSS restarts.</summary>
+    private bool NeedsTelemetryLoop(RtssOverlayLevel level) =>
+        IsClassic || level >= RtssOverlayLevel.Bar || !_aida.IsOwned;
 
     /// <summary>True when Tsume's own overlay is enabled and a non-Off level is selected.</summary>
     public bool IsTsumeOverlayActive => IsOverlayVisibleWanted;
@@ -252,8 +272,16 @@ public sealed class RtssOverlayService : IDisposable
             if (changed) ApplyLiveLevelState(frameOverride: frame);
         }
 
-        return (query.ForegroundIsHooked, query.HasOverlayEditorSlot);
+        bool classicSlot;
+        lock (_gate) classicSlot = _classicSlotWritten;
+        return (query.ForegroundIsHooked, IsClassic ? classicSlot : query.HasOverlayEditorSlot);
     }
+
+    /// <summary>True once the overlay is drawn at <paramref name="x"/>, <paramref name="y"/>: the drag hand-off waits for it.</summary>
+    public bool IsOverlayDrawnAt(int x, int y, int width, int height) =>
+        IsClassic
+            ? RtssSharedMemory.IsTsumeSlotAtPosition(x, y)
+            : RtssSharedMemory.IsOverlayEditorAtPosition(x, y, width, height);
 
     /// <summary>Publishes the overlay position again, worked out afresh for the current frame or screen size.</summary>
     public void RepublishPosition() => ApplyLiveLevelState();
@@ -566,9 +594,9 @@ public sealed class RtssOverlayService : IDisposable
 
     /// <summary>
     /// Saves new overlay settings and applies them:
-    /// - Level and placement changes update <c>AIDA64_SensorValues</c> live, with no helper call and no RTSS restart.
-    /// - Toggling <see cref="RtssSettings.UseTsumeOverlay"/> or changing <see cref="RtssSettings.Theme"/> updates OverlayEditor
-    ///   immediately (deferring any RTSS restart while a game is hooked).
+    /// - Level, theme and placement changes apply live, with no helper call and no RTSS restart.
+    /// - Toggling <see cref="RtssSettings.UseTsumeOverlay"/> updates OverlayEditor immediately (deferring any RTSS restart
+    ///   while a game is hooked).
     /// </summary>
     public void ApplySettings(RtssSettings next)
     {
@@ -581,14 +609,15 @@ public sealed class RtssOverlayService : IDisposable
         _settings = next;
 
         var pluginChanged = previous.UseTsumeOverlay != next.UseTsumeOverlay
-            || previous.OverlayClaimed != next.OverlayClaimed
-            || previous.Theme != next.Theme;
+            || previous.OverlayClaimed != next.OverlayClaimed;
+        var themeChanged = previous.Theme != next.Theme;
         var levelChanged = previous.Level != next.Level;
+        RtssOverlayMetrics.Theme = next.Theme;
         var touchDragChanged = previous.TouchDragEnabled != next.TouchDragEnabled;
         var placementChanged = !Equals(previous.GetPlacement(next.Level), next.GetPlacement(next.Level));
 
         // Publish to AIDA64_SensorValues before writing state.json so RTSS sees new level and position immediately.
-        if (pluginChanged || levelChanged || placementChanged)
+        if (pluginChanged || themeChanged || levelChanged || placementChanged)
         {
             ApplyLiveLevelState(ensureOsdVisible: levelChanged && next.Level != RtssOverlayLevel.Off);
         }
@@ -600,7 +629,7 @@ public sealed class RtssOverlayService : IDisposable
             _ = Task.Run(() => SyncOverlayPluginAsync());
         }
 
-        if (pluginChanged || levelChanged || placementChanged || touchDragChanged)
+        if (pluginChanged || themeChanged || levelChanged || placementChanged || touchDragChanged)
             OverlayStateChanged?.Invoke();
     }
 
@@ -612,7 +641,11 @@ public sealed class RtssOverlayService : IDisposable
         {
             StopTelemetryLoop();
             _energy.Reset();
-            lock (_publishGate) _aida.Release();
+            lock (_publishGate)
+            {
+                _aida.Release();
+                ClearClassicSlot();
+            }
             CheckConflictChanged();
             return;
         }
@@ -642,12 +675,15 @@ public sealed class RtssOverlayService : IDisposable
             level = _settings.Level;
             var (posX, posY) = ResolveActivePosition(level, sw, sh);
             published = _aida.TryPublish(
-                new AidaSensorSnapshot((int)level, cpuTemp, cpuWatts, gpuWatts, cpuClockMhz, gpuVramMb, tempWarnC, tempHotC, posX, posY),
+                new AidaSensorSnapshot(AidaLevel(level), cpuTemp, cpuWatts, gpuWatts, cpuClockMhz, gpuVramMb, tempWarnC, tempHotC, posX, posY),
                 _install?.Folder);
             if (published)
             {
                 lock (_gate) _publishedFrame = (sw, sh);
             }
+
+            if (IsClassic) WriteClassicSlot(level, posX, posY);
+            else ClearClassicSlot();
         }
         CheckConflictChanged();
 
@@ -657,7 +693,7 @@ public sealed class RtssOverlayService : IDisposable
             _hooks.SetOsdVisible(true);
         }
 
-        if (level >= RtssOverlayLevel.Bar || !published)
+        if (IsClassic || level >= RtssOverlayLevel.Bar || !published)
         {
             StartTelemetryLoop();
         }
@@ -666,6 +702,31 @@ public sealed class RtssOverlayService : IDisposable
             StopTelemetryLoop();
             _energy.Reset();
         }
+    }
+
+    /// <summary>Writes the Classic overlay for <paramref name="level"/> at <paramref name="x"/>, <paramref name="y"/> into Tsume's RTSS slot.</summary>
+    private void WriteClassicSlot(RtssOverlayLevel level, int x, int y)
+    {
+        ClassicOverlayFrame frame;
+        lock (_gate) frame = _classicFrame;
+
+        var (_, hotC) = CurrentTempThresholds();
+        var text = ClassicOverlayFormatter.Format(level, frame with { TempHotC = hotC }, x, y);
+        var written = RtssSharedMemory.UpdateSlot(text, ClassicOverlayFormatter.UsesFrametimeGraph(level));
+        lock (_gate) _classicSlotWritten = written;
+    }
+
+    /// <summary>Empties Tsume's RTSS slot if the Classic overlay was drawn there.</summary>
+    private void ClearClassicSlot()
+    {
+        bool written;
+        lock (_gate)
+        {
+            written = _classicSlotWritten;
+            _classicSlotWritten = false;
+        }
+
+        if (written) RtssSharedMemory.ClearSlot();
     }
 
     private (int WarnC, int HotC) CurrentTempThresholds()
@@ -708,8 +769,7 @@ public sealed class RtssOverlayService : IDisposable
         var cancel = cts.Token;
         try
         {
-            while (!cancel.IsCancellationRequested && IsOverlayVisibleWanted
-                && (_settings.Level >= RtssOverlayLevel.Bar || !_aida.IsOwned))
+            while (!cancel.IsCancellationRequested && IsOverlayVisibleWanted && NeedsTelemetryLoop(_settings.Level))
             {
                 try
                 {
@@ -727,14 +787,17 @@ public sealed class RtssOverlayService : IDisposable
                             var currentLevel = _settings.Level;
                             var (fpsPosX, fpsPosY) = ResolveActivePosition(currentLevel, fpsSw, fpsSh);
                             claimed = _aida.TryPublish(
-                                new AidaSensorSnapshot((int)currentLevel, PosX: fpsPosX, PosY: fpsPosY),
+                                new AidaSensorSnapshot(AidaLevel(currentLevel), PosX: fpsPosX, PosY: fpsPosY),
                                 _install?.Folder);
                             if (claimed) lock (_gate) _publishedFrame = (fpsSw, fpsSh);
+
+                            // RTSS empties every slot when it restarts, so Classic writes its own again each tick.
+                            if (IsClassic) WriteClassicSlot(currentLevel, fpsPosX, fpsPosY);
                         }
                         CheckConflictChanged();
-                        if (claimed) break;
+                        if (claimed && !IsClassic) break;
 
-                        await Task.Delay(ConflictRetryInterval, cancel).ConfigureAwait(false);
+                        await Task.Delay(claimed ? TelemetryInterval : ConflictRetryInterval, cancel).ConfigureAwait(false);
                         continue;
                     }
 
@@ -742,9 +805,10 @@ public sealed class RtssOverlayService : IDisposable
                     if (!RtssSharedMemory.HasHookedApps())
                     {
                         _energy.Reset();
+                        _system.Reset();
                         lock (_gate) ClearCachedFrameLocked();
                         TryApplyDeferredRestartIfIdle();
-                        if (!_aida.IsOwned)
+                        if (!_aida.IsOwned || IsClassic)
                         {
                             var (idleSw, idleSh) = GetScreenPixels();
                             lock (_publishGate)
@@ -754,11 +818,14 @@ public sealed class RtssOverlayService : IDisposable
                                     var currentLevel = _settings.Level;
                                     var (idlePosX, idlePosY) = ResolveActivePosition(currentLevel, idleSw, idleSh);
                                     if (_aida.TryPublish(
-                                        new AidaSensorSnapshot((int)currentLevel, PosX: idlePosX, PosY: idlePosY),
+                                        new AidaSensorSnapshot(AidaLevel(currentLevel), PosX: idlePosX, PosY: idlePosY),
                                         _install?.Folder))
                                     {
                                         lock (_gate) _publishedFrame = (idleSw, idleSh);
                                     }
+
+                                    // Keep the slot ready, so the overlay is there the moment a game starts.
+                                    if (IsClassic) WriteClassicSlot(currentLevel, idlePosX, idlePosY);
                                 }
                             }
                             CheckConflictChanged();
@@ -771,10 +838,30 @@ public sealed class RtssOverlayService : IDisposable
                     var (cpuWatts, gpuWatts, cpuClockMhz, gpuVramMb) = _energy.Sample();
 
                     int? cpuTemp = null;
+                    int? fanRpm = null;
+                    int? tdpWatts = null;
+                    var classic = IsClassic;
                     try
                     {
-                        var reply = await _helper.SendAsync(new GetReadings(), cancel).ConfigureAwait(false);
-                        if (reply.Ok) cpuTemp = reply.Readings?.CpuTemperature;
+                        if (classic && _classicTick++ % ClassicSnapshotEveryTicks == 0)
+                        {
+                            var reply = await _helper.SendAsync(new GetSnapshot(), cancel).ConfigureAwait(false);
+                            if (reply.Ok && reply.Snapshot is { } snapshot)
+                            {
+                                cpuTemp = snapshot.CpuTemperature;
+                                fanRpm = snapshot.FanRpm;
+                                tdpWatts = snapshot.Limits.Sustained;
+                            }
+                        }
+                        else
+                        {
+                            var reply = await _helper.SendAsync(new GetReadings(), cancel).ConfigureAwait(false);
+                            if (reply.Ok)
+                            {
+                                cpuTemp = reply.Readings?.CpuTemperature;
+                                fanRpm = reply.Readings?.FanRpm;
+                            }
+                        }
                     }
                     catch (OperationCanceledException)
                     {
@@ -796,6 +883,31 @@ public sealed class RtssOverlayService : IDisposable
                         _lastGpuVramMb = gpuVramMb;
                     }
 
+                    if (classic)
+                    {
+                        var (cpuPercent, gpuPercent, ramUsedGb, ramPercent) = _system.Sample();
+                        var battery = Battery.Read();
+                        lock (_gate)
+                        {
+                            _classicFrame = new ClassicOverlayFrame
+                            {
+                                CpuPercent = cpuPercent,
+                                CpuClockMhz = cpuClockMhz,
+                                CpuWatts = cpuWatts,
+                                CpuTempC = cpuTemp,
+                                GpuPercent = gpuPercent,
+                                GpuWatts = gpuWatts,
+                                GpuVramMb = gpuVramMb,
+                                RamUsedGb = ramUsedGb,
+                                RamPercent = ramPercent,
+                                FanRpm = fanRpm,
+                                // The power limit is only asked for every few ticks; keep the last one in between.
+                                TdpWatts = tdpWatts ?? _classicFrame.TdpWatts,
+                                Battery = battery,
+                            };
+                        }
+                    }
+
                     var (tempWarnC, tempHotC) = CurrentTempThresholds();
                     var (sw, sh) = GetFramePixels();
                     bool ok;
@@ -806,13 +918,15 @@ public sealed class RtssOverlayService : IDisposable
                         if (level == RtssOverlayLevel.Off) break;
                         var (posX, posY) = ResolveActivePosition(level, sw, sh);
                         ok = _aida.TryPublish(
-                            new AidaSensorSnapshot((int)level, cpuTemp, cpuWatts, gpuWatts, cpuClockMhz, gpuVramMb, tempWarnC, tempHotC, posX, posY),
+                            new AidaSensorSnapshot(AidaLevel(level), cpuTemp, cpuWatts, gpuWatts, cpuClockMhz, gpuVramMb, tempWarnC, tempHotC, posX, posY),
                             _install?.Folder);
                         if (ok) lock (_gate) _publishedFrame = (sw, sh);
+                        if (IsClassic) WriteClassicSlot(level, posX, posY);
                     }
                     CheckConflictChanged();
 
-                    await Task.Delay(ok ? TelemetryInterval : ConflictRetryInterval, cancel).ConfigureAwait(false);
+                    // Classic does not need AIDA64_SensorValues, so a conflict there does not slow it down.
+                    await Task.Delay(ok || classic ? TelemetryInterval : ConflictRetryInterval, cancel).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException)
                 {
@@ -839,14 +953,17 @@ public sealed class RtssOverlayService : IDisposable
 
                 // A sample still in flight when the loop was stopped can reopen the counters after the caller's
                 // reset; with no loop left to use them, close them here.
-                if (_telemetryCts is null) _energy.Reset();
+                if (_telemetryCts is null)
+                {
+                    _energy.Reset();
+                    _system.Reset();
+                }
             }
             cts.Dispose();
 
             // A level change that arrived while this loop was on its way out found it still registered and
             // started nothing, so start the loop it wanted.
-            if (endedItself && IsOverlayVisibleWanted
-                && (_settings.Level >= RtssOverlayLevel.Bar || !_aida.IsOwned))
+            if (endedItself && IsOverlayVisibleWanted && NeedsTelemetryLoop(_settings.Level))
             {
                 StartTelemetryLoop();
             }
@@ -961,12 +1078,11 @@ public sealed class RtssOverlayService : IDisposable
             await RestoreLegacyAppearanceAsync().ConfigureAwait(false);
 
             var layout = IsOverlayPluginWanted ? "tsume" : null;
-            var theme = _settings.Theme == RtssOverlayTheme.Classic ? "classic" : "essential";
             HelperReply reply = HelperReply.Failure("offline");
             var attempts = autoStartIfWanted ? 5 : 1;
             for (var attempt = 1; attempt <= attempts; attempt++)
             {
-                reply = await _helper.SendAsync(new SetRtssOverlay(layout, theme)).ConfigureAwait(false);
+                reply = await _helper.SendAsync(new SetRtssOverlay(layout)).ConfigureAwait(false);
                 if (reply.Ok || !reply.Unreachable || attempt == attempts || _disposed) break;
                 await Task.Delay(1000).ConfigureAwait(false);
             }
@@ -1113,7 +1229,9 @@ public sealed class RtssOverlayService : IDisposable
 
         StopTelemetryLoop();
         _energy.Dispose();
+        _system.Dispose();
         _aida.Dispose();
+        RtssSharedMemory.ClearSlot();
         // _sync is left to the GC: a sync still in flight releases it after this returns.
         _hooks.Dispose();
     }

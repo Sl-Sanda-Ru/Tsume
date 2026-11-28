@@ -813,11 +813,11 @@
   <data name="RtssThemeHeading" xml:space="preserve"><value>Overlay theme</value></data>
   <data name="RtssThemeEssential" xml:space="preserve"><value>Essential</value></data>
   <data name="RtssThemeClassic" xml:space="preserve"><value>Classic</value></data>
-  <data name="RtssThemeDetail" xml:space="preserve"><value>Changing the theme restarts RTSS. While a game is running, the new theme appears after you close it.</value></data>
-  <data name="RtssClassicFpsDetail" xml:space="preserve"><value>The 3D API and frame rate.</value></data>
-  <data name="RtssClassicBarDetail" xml:space="preserve"><value>GPU, CPU and framerate lines with usage, clocks, power, temperature and frametime.</value></data>
-  <data name="RtssClassicDetailedDetail" xml:space="preserve"><value>Adds VRAM, RAM, 1% and 0.1% lows and a frametime graph.</value></data>
-  <data name="RtssClassicFullDetail" xml:space="preserve"><value>A side column with one reading per line and a frametime graph.</value></data>
+  <data name="RtssThemeDetail" xml:space="preserve"><value>Switches instantly, even in a game.</value></data>
+  <data name="RtssClassicFpsDetail" xml:space="preserve"><value>The frame rate.</value></data>
+  <data name="RtssClassicBarDetail" xml:space="preserve"><value>FPS and a frametime graph, then temperature, power limit, system draw and battery.</value></data>
+  <data name="RtssClassicDetailedDetail" xml:space="preserve"><value>One line: API, FPS, frametime, CPU, GPU, system draw, battery, memory and fan.</value></data>
+  <data name="RtssClassicFullDetail" xml:space="preserve"><value>One line per group: CPU, GPU, system, battery, memory, fan, clock, FPS and frametime.</value></data>
 
   <data name="RtssPositionHeading" xml:space="preserve"><value>{0} position</value></data>
   <data name="RtssAlignTopLeft" xml:space="preserve"><value>Top left</value></data>

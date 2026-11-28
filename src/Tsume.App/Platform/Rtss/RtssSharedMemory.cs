@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Buffers.Text;
 using System.IO;
 using System.IO.MemoryMappedFiles;
+using System.Runtime.InteropServices;
 using System.Text;
 
 namespace Tsume.App.Platform.Rtss;
@@ -21,8 +22,8 @@ public readonly record struct RtssFrameQueryResult(
 
 /// <summary>
 /// Minimal access to <c>RTSSSharedMemoryV2</c>: checks RTSS is up, requests immediate live profile reloads
-/// (<c>APPFLAG_PROFILE_UPDATE_REQUESTED</c>) across hooked 3D applications, and clears the <c>"Tsume"</c> OSD slot
-/// that older Tsume versions drew their own overlay into (the overlay is now drawn by RTSS's OverlayEditor plugin).
+/// (<c>APPFLAG_PROFILE_UPDATE_REQUESTED</c>) across hooked 3D applications, and owns the <c>"Tsume"</c> OSD slot
+/// the Classic theme writes its hypertext into (the Essential theme is drawn by RTSS's OverlayEditor plugin).
 /// </summary>
 public static class RtssSharedMemory
 {
@@ -30,6 +31,9 @@ public static class RtssSharedMemory
     private const string OwnerName = "Tsume";
     private const string OverlayEditorOwnerName = "RTSSOverlayEditor";
     private const uint RtssSignature = 0x52545353; // 'RTSS'
+    private const uint GraphSignature = 0x47523030; // 'GR00'
+    private const uint GraphFlagFilled = 1;
+    private const uint GraphFlagFrametime = 4;
 
     private const uint VersionExText = 0x00020007;      // 2.7+: szOSDEx[4096]
     private const uint VersionApiFlags = 0x0002000A;    // 2.10+: APPFLAG_API_USAGE_MASK
@@ -51,11 +55,13 @@ public static class RtssSharedMemory
 
     // OSD entry field byte offsets in RTSS_SHARED_MEMORY_OSD_ENTRY
     private const int OsdTextOffset = 0;
+    private const int OsdTextCapacity = 256;
     private const int OsdOwnerOffset = 256;
     private const int OsdOwnerCapacity = 256;
     private const int OsdTextExOffset = 512;
     private const int OsdTextExCapacity = 4096;
     private const int OsdBufferOffset = 4608;
+    private const int OsdBufferCapacity = 262144;
     private const int OsdTextEx2Offset = OsdBufferOffset + 262144;
     private const int OsdTextEx2Capacity = 32768;
 
@@ -316,6 +322,110 @@ public static class RtssSharedMemory
         }
     }
 
+    /// <summary>
+    /// Writes <paramref name="text"/> (RTSS hypertext) into Tsume's own OSD slot, claiming a free slot (never slot 0,
+    /// which RTSS and MSI Afterburner use) the first time. With <paramref name="embedNativeFrametimeGraph"/>, the slot's
+    /// buffer starts with RTSS's native frametime graph, which the text draws with <c>&lt;OBJ=00000000&gt;</c>.
+    /// </summary>
+    public static bool UpdateSlot(string text, bool embedNativeFrametimeGraph = false)
+    {
+        try
+        {
+            using var mmf = MemoryMappedFile.OpenExisting(MapName, MemoryMappedFileRights.ReadWrite);
+            using var view = mmf.CreateViewAccessor(0, 0, MemoryMappedFileAccess.ReadWrite);
+
+            if (view.ReadUInt32(OffSignature) != RtssSignature) return false;
+            var version = view.ReadUInt32(OffVersion);
+            if (version < VersionExText) return false;
+
+            var osdEntrySize = view.ReadUInt32(OffOsdEntrySize);
+            var osdArrOffset = view.ReadUInt32(OffOsdArrOffset);
+            var osdArrSize = view.ReadUInt32(OffOsdArrSize);
+            if (osdEntrySize < OsdTextExOffset + OsdTextExCapacity || osdArrOffset == 0 || osdArrSize == 0) return false;
+
+            var capacity = view.Capacity;
+            var useBusyLock = version >= VersionBusy && OffBusy + 4 <= capacity;
+            if (useBusyLock && !TryAcquireBusy(view)) return false;
+
+            try
+            {
+                var slotOffset = FindSlot(view, osdArrOffset, osdEntrySize, osdArrSize, capacity, OwnerName);
+                if (slotOffset < 0) slotOffset = FindFreeSlot(view, osdArrOffset, osdEntrySize, osdArrSize, capacity);
+                if (slotOffset < 0 || slotOffset + OsdTextExOffset + OsdTextExCapacity > capacity) return false;
+
+                WriteAnsiString(view, slotOffset + OsdOwnerOffset, OsdOwnerCapacity, OwnerName);
+
+                var supportsBuffer = version >= VersionBuffer && osdEntrySize >= OsdBufferOffset + OsdBufferCapacity
+                    && slotOffset + OsdBufferOffset + OsdBufferCapacity <= capacity;
+                if (supportsBuffer)
+                {
+                    if (embedNativeFrametimeGraph) WriteNativeFrametimeGraph(view, slotOffset + OsdBufferOffset);
+                    else view.Write(slotOffset + OsdBufferOffset, 0u);
+                }
+
+                // Newer RTSS reads the 32K text first, so write there when it exists and empty the shorter ones.
+                var supportsEx2 = version >= VersionResolution && osdEntrySize >= OsdTextEx2Offset + OsdTextEx2Capacity
+                    && slotOffset + OsdTextEx2Offset + OsdTextEx2Capacity <= capacity;
+                WriteAnsiString(view, slotOffset + OsdTextOffset, OsdTextCapacity, "");
+                if (supportsEx2)
+                {
+                    WriteAnsiString(view, slotOffset + OsdTextExOffset, OsdTextExCapacity, "");
+                    WriteAnsiString(view, slotOffset + OsdTextEx2Offset, OsdTextEx2Capacity, text);
+                }
+                else
+                {
+                    WriteAnsiString(view, slotOffset + OsdTextExOffset, OsdTextExCapacity, text);
+                }
+            }
+            finally
+            {
+                if (useBusyLock) ReleaseBusy(view);
+            }
+
+            IncrementOsdFrame(view);
+            return true;
+        }
+        catch (Exception error) when (error is FileNotFoundException or UnauthorizedAccessException or IOException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>True when Tsume's own OSD slot holds text placed at <c>&lt;P=x,y&gt;</c>, as the Classic theme writes it.</summary>
+    public static bool IsTsumeSlotAtPosition(int x, int y)
+    {
+        try
+        {
+            using var mmf = MemoryMappedFile.OpenExisting(MapName, MemoryMappedFileRights.Read);
+            using var view = mmf.CreateViewAccessor(0, 0, MemoryMappedFileAccess.Read);
+
+            if (view.ReadUInt32(OffSignature) != RtssSignature) return false;
+            var version = view.ReadUInt32(OffVersion);
+            if (version < VersionExText) return false;
+
+            var osdEntrySize = view.ReadUInt32(OffOsdEntrySize);
+            var osdArrOffset = view.ReadUInt32(OffOsdArrOffset);
+            var osdArrSize = view.ReadUInt32(OffOsdArrSize);
+            if (osdEntrySize < OsdTextExOffset + OsdTextExCapacity || osdArrOffset == 0 || osdArrSize == 0) return false;
+
+            var capacity = view.Capacity;
+            var slotOffset = FindSlot(view, osdArrOffset, osdEntrySize, osdArrSize, capacity, OwnerName);
+            if (slotOffset < 0) return false;
+
+            var prefix = $"<P={x},{y}>";
+            var useEx2 = version >= VersionResolution && osdEntrySize >= OsdTextEx2Offset + OsdTextEx2Capacity
+                && slotOffset + OsdTextEx2Offset + OsdTextEx2Capacity <= capacity;
+            var text = useEx2
+                ? ReadAnsiString(view, slotOffset + OsdTextEx2Offset, 64)
+                : ReadAnsiString(view, slotOffset + OsdTextExOffset, 64);
+            return text.Contains(prefix, StringComparison.Ordinal);
+        }
+        catch (Exception error) when (error is FileNotFoundException or UnauthorizedAccessException or IOException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Clears and releases Tsume's OSD slot (if one exists) without disturbing any other application's slot.</summary>
     public static bool ClearSlot()
     {
@@ -347,6 +457,9 @@ public static class RtssSharedMemory
 
                 if (version >= VersionExText && osdEntrySize >= OsdTextExOffset + 1 && slotOffset + OsdTextExOffset < capacity)
                     view.Write(slotOffset + OsdTextExOffset, (byte)0);
+
+                if (version >= VersionResolution && osdEntrySize >= OsdTextEx2Offset + 1 && slotOffset + OsdTextEx2Offset < capacity)
+                    view.Write(slotOffset + OsdTextEx2Offset, (byte)0);
 
                 if (version >= VersionBuffer && osdEntrySize >= OsdBufferOffset + 4 && slotOffset + OsdBufferOffset + 4 <= capacity)
                     view.Write(slotOffset + OsdBufferOffset, 0u);
@@ -601,6 +714,67 @@ public static class RtssSharedMemory
             if (basePtr != null)
                 view.SafeMemoryMappedViewHandle.ReleasePointer();
         }
+    }
+
+    /// <summary>The first slot with no owner, from slot 1 on: slot 0 is left to RTSS and MSI Afterburner.</summary>
+    private static long FindFreeSlot(MemoryMappedViewAccessor view, uint arrOffset, uint entrySize, uint arrSize, long capacity)
+    {
+        var limit = Math.Min(arrSize, 64u);
+        for (uint i = 1; i < limit; i++)
+        {
+            var offset = arrOffset + (long)i * entrySize;
+            if (offset + OsdOwnerOffset + OsdOwnerCapacity > capacity) break;
+
+            if (ReadAnsiString(view, offset + OsdOwnerOffset, OsdOwnerCapacity).Length == 0)
+                return offset;
+        }
+
+        return -1;
+    }
+
+    /// <summary>
+    /// RTSS's own frametime graph (0 to 50 ms), drawn by RTSS every frame from its own history: 24 character cells
+    /// wide and 2 tall, so it scales with the OSD font.
+    /// </summary>
+    private static void WriteNativeFrametimeGraph(MemoryMappedViewAccessor view, long bufferOffset)
+    {
+        var header = new EmbeddedGraphHeader
+        {
+            Signature = GraphSignature,
+            Size = (uint)Marshal.SizeOf<EmbeddedGraphHeader>(),
+            Width = -24,
+            Height = -2,
+            Margin = 1,
+            Flags = GraphFlagFrametime | GraphFlagFilled,
+            Min = 0f,
+            Max = 50000f,  // microseconds, per the RTSS SDK sample
+            DataCount = 0, // 0: RTSS uses its own frametime history
+        };
+
+        view.Write(bufferOffset, ref header);
+    }
+
+    private static void WriteAnsiString(MemoryMappedViewAccessor view, long offset, int capacity, string text)
+    {
+        var encoded = Encoding.Latin1.GetBytes(text);
+        var length = Math.Min(encoded.Length, capacity - 1);
+
+        if (length > 0) view.WriteArray(offset, encoded, 0, length);
+        view.Write(offset + length, (byte)0);
+    }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
+    private struct EmbeddedGraphHeader
+    {
+        public uint Signature;
+        public uint Size;
+        public int Width;
+        public int Height;
+        public int Margin;
+        public uint Flags;
+        public float Min;
+        public float Max;
+        public uint DataCount;
     }
 
     private static string ReadAnsiString(MemoryMappedViewAccessor view, long offset, int maxBytes)

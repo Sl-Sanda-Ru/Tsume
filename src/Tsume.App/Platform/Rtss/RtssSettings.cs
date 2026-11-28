@@ -14,8 +14,8 @@ public enum RtssOverlayLevel
 }
 
 /// <summary>
-/// Look of Tsume's overlay: one OverlayEditor layout per theme, each covering all four levels with the same
-/// bounding boxes, so placement works the same for every theme.
+/// Look of Tsume's overlay. Essential is drawn by RTSS's OverlayEditor plugin; Classic is hypertext Tsume writes into
+/// its own RTSS slot. Both switch live, so changing theme never restarts RTSS.
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum RtssOverlayTheme
@@ -23,7 +23,7 @@ public enum RtssOverlayTheme
     /// <summary>realHfde's Essential Dark panels with usage rings.</summary>
     Essential = 0,
 
-    /// <summary>The stock MSI Afterburner OSD look: Unispace text, orange values and coloured group names.</summary>
+    /// <summary>MSI Claw Motion Assistant-style text: coloured group names, white values and <c>|</c> separators.</summary>
     Classic = 1,
 }
 
@@ -52,13 +52,38 @@ public sealed record RtssOverlayPlacement(
     double? CustomX = null,
     double? CustomY = null);
 
-/// <summary>Pixel dimensions and screen-space alignment math for Tsume's four Essential overlay levels.</summary>
+/// <summary>Pixel dimensions and screen-space alignment math for Tsume's four overlay levels in the active theme.</summary>
 public static class RtssOverlayMetrics
 {
     public const int EdgeMargin = 24;
     public const int SnapThresholdPx = 22;
 
-    public static (int Width, int Height) GetSize(RtssOverlayLevel level) => level switch
+    private static int _theme;
+
+    /// <summary>The theme whose sizes <see cref="GetSize"/> returns; set by the overlay service whenever settings change.</summary>
+    public static RtssOverlayTheme Theme
+    {
+        get => (RtssOverlayTheme)Volatile.Read(ref _theme);
+        set => Volatile.Write(ref _theme, (int)value);
+    }
+
+    public static (int Width, int Height) GetSize(RtssOverlayLevel level) =>
+        Theme == RtssOverlayTheme.Classic ? GetClassicSize(level) : GetEssentialSize(level);
+
+    /// <summary>
+    /// The Classic overlay's approximate box with RTSS's default OSD font (Unispace 9 px at zoom 2: 11 x 24 px cells).
+    /// RTSS sizes text itself, so this only guides placement and the touch-drag handle.
+    /// </summary>
+    private static (int Width, int Height) GetClassicSize(RtssOverlayLevel level) => level switch
+    {
+        RtssOverlayLevel.Fps      => (99, 24),
+        RtssOverlayLevel.Bar      => (792, 48),
+        RtssOverlayLevel.Detailed => (1166, 48),
+        RtssOverlayLevel.Full     => (286, 264),
+        _                         => (0, 0),
+    };
+
+    private static (int Width, int Height) GetEssentialSize(RtssOverlayLevel level) => level switch
     {
         RtssOverlayLevel.Fps      => (72, 72),
         RtssOverlayLevel.Bar      => (452, 72),
@@ -190,7 +215,7 @@ public sealed record RtssSettings
 
     public RtssOverlayLevel Level { get; init; } = RtssOverlayLevel.Off;
 
-    /// <summary>Which layout RTSS's OverlayEditor draws. Changing it restarts RTSS once no game is hooked.</summary>
+    /// <summary>How the overlay looks. Switches live, like the level.</summary>
     public RtssOverlayTheme Theme { get; init; } = RtssOverlayTheme.Essential;
 
     /// <summary>Last non-Off level shown, restored when toggling the FPS overlay back on via a shortcut.</summary>

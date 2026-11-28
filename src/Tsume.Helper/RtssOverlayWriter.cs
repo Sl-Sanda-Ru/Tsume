@@ -5,7 +5,7 @@ using Tsume.Core.Ipc;
 namespace Tsume.Helper;
 
 /// <summary>
-/// Switches RTSS's own OverlayEditor plugin to one of Tsume's bundled layouts (Essential by realHfde, MIT, or Classic) and turns the
+/// Switches RTSS's own OverlayEditor plugin to one of Tsume's bundled Essential layouts (realHfde, MIT) and turns the
 /// plugin on in RTSS's <c>Profiles\Config</c>. Before the first change it records the plugin state and layout the user
 /// had, beside OverlayEditor's own config, so a later restore puts exactly that back.
 /// Layout files are resolved from Tsume's install folder by name; no path ever comes from the caller.
@@ -15,23 +15,17 @@ internal static class RtssOverlayWriter
     private const string PluginDll = "OverlayEditor.dll";
     private const string BackupSection = "TsumeBackup";
 
-    private const string TsumeLayout = "tsume";
-    private const string DefaultTheme = "essential";
-
-    /// <summary>Each theme's folder and file name under <c>Overlays</c>; every file covers all four levels.</summary>
-    private static readonly Dictionary<string, (string Folder, string Stem)> Themes = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly Dictionary<string, string> Layouts = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["essential"] = ("Essential", "essential_tsume"),
-        ["classic"] = ("Classic", "classic_tsume"),
+        ["tsume"] = "essential_tsume",
     };
 
-    /// <summary>The combined layout file for <paramref name="theme"/> (Essential when none is given), or null.</summary>
-    private static string? ResolveLayout(string layout, string? theme)
+    /// <summary>The combined Essential Dark layout file (all four levels in one .ovl), or null.</summary>
+    private static string? ResolveLayout(string layout, string? _)
     {
-        if (!layout.Equals(TsumeLayout, StringComparison.OrdinalIgnoreCase)) return null;
-        if (!Themes.TryGetValue(theme ?? DefaultTheme, out var file)) return null;
+        if (!Layouts.TryGetValue(layout, out var stem)) return null;
 
-        var path = Path.Combine(AppContext.BaseDirectory, "Overlays", file.Folder, file.Stem + ".ovl");
+        var path = Path.Combine(AppContext.BaseDirectory, "Overlays", "Essential", stem + ".ovl");
         return File.Exists(path) ? path : null;
     }
 

@@ -6,7 +6,7 @@ using Tsume.App.Platform.Rtss;
 namespace Tsume.Tests;
 
 /// <summary>
-/// Every overlay theme must give each level the box size Tsume's placement code assumes
+/// The Essential layout must give each level the box size Tsume's placement code assumes
 /// (<see cref="RtssOverlayMetrics.GetSize"/>), or snapping, dragging and the drag hand-off would be off.
 /// </summary>
 public sealed partial class OverlayLayoutTests
@@ -20,7 +20,6 @@ public sealed partial class OverlayLayoutTests
     public static TheoryData<string> Layouts => new()
     {
         Path.Combine("Essential", "essential_tsume.ovl"),
-        Path.Combine("Classic", "classic_tsume.ovl"),
     };
 
     [Theory]
@@ -57,6 +56,7 @@ public sealed partial class OverlayLayoutTests
         }
 
         Assert.InRange(layerCount, 1, 256);
+        RtssOverlayMetrics.Theme = RtssOverlayTheme.Essential;
         foreach (var expected in new[] { RtssOverlayLevel.Fps, RtssOverlayLevel.Bar, RtssOverlayLevel.Detailed, RtssOverlayLevel.Full })
         {
             Assert.True(panels.TryGetValue(expected, out var size), $"{relativePath}: no panel layer for {expected}");

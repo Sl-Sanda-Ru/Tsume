@@ -374,9 +374,9 @@ public sealed partial class RtssOverlayDragWindow : Window
             return;
         }
 
-        // Wait until OverlayEditor's 1 s AIDA64 poll publishes the new <P=x,y> into shared memory,
+        // Wait until the overlay is drawn at the new <P=x,y> (OverlayEditor's 1 s AIDA64 poll for Essential, Tsume's own slot for Classic),
         // plus two 16 ms frames (~32 ms) so the game has presented the moved overlay underneath.
-        if (RtssSharedMemory.IsOverlayEditorAtPosition(_handoffX, _handoffY, _handoffW, _handoffH))
+        if (_service.IsOverlayDrawnAt(_handoffX, _handoffY, _handoffW, _handoffH))
         {
             _handoffConfirmedTicks++;
             if (_handoffConfirmedTicks >= 2)
