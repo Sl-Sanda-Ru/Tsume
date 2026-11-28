@@ -122,7 +122,7 @@ public sealed class SystemTelemetry : IDisposable
     {
         if (_pdhQuery != 0)
         {
-            PdhCloseQuery(_pdhQuery);
+            _ = PdhCloseQuery(_pdhQuery);
             _pdhQuery = 0;
         }
 
