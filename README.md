@@ -29,7 +29,7 @@
 #### Gaming & Overlays
 - **Opens over anything:** games, desktop, Xbox Full Screen Experience (FSE), and Steam Big Picture
 - **OptiScaler manager:** install, update, repair, or cleanly remove OptiScaler across your game libraries (plus custom games). Downloads nightly builds and `OptiPatcher`, and supports `XeSS`, `FSR 4`, `FSR 3`, `FSR 4.1.2 XMX` (on Intel XMX GPUs), frame generation, FPS limiting, and anti-cheat warnings
-- **RTSS overlay & FPS limiter:** four sizes (`FPS`, `Bar`, `Detail`, `Full`) that apply instantly in-game (Tsume can install RTSS for you or link to the official download)
+- **RTSS overlay & FPS limiter:** four sizes (`FPS`, `Bar`, `Detail`, `Full`) that apply instantly in-game, in two themes (`Essential` panels or Afterburner-style `Classic` text) (Tsume can install RTSS for you or link to the official download)
 
 #### Controls & Lighting
 - Switch the built-in controller between gamepad and cursor (mouse) mode

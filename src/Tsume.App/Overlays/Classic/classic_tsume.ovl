@@ -1,0 +1,1521 @@
+[Master]
+Implementation=2
+FontFace=Segoe UI
+FontHeight=-14
+FontWeight=700
+ZoomRatio=1
+[Settings]
+Name=Tsume Classic
+EnvVars=
+RefreshPeriod=1000
+LockUserSettings=1
+EmbeddedImage=classic_tsume_atlas.png
+PingAddr=127.0.0.1
+[General]
+Sources=75
+Tables=0
+Layers=93
+[Source0]
+Name=Tsume level 1 visible
+Units=
+Format=%.0f
+Formula=x == 1
+Provider=AIDA
+ID=TSUME_OVERLAY_LEVEL
+[Source1]
+Name=Tsume level 2 visible
+Units=
+Format=%.0f
+Formula=x == 2
+Provider=AIDA
+ID=TSUME_OVERLAY_LEVEL
+[Source2]
+Name=Tsume level 3 visible
+Units=
+Format=%.0f
+Formula=x == 3
+Provider=AIDA
+ID=TSUME_OVERLAY_LEVEL
+[Source3]
+Name=Tsume level 4 visible
+Units=
+Format=%.0f
+Formula=x == 4
+Provider=AIDA
+ID=TSUME_OVERLAY_LEVEL
+[Source4]
+Name=CPU temperature
+Units=°C
+Format=
+Formula=
+Provider=AIDA
+ID=TSUME_CPU_TEMP
+[Source5]
+Name=CPU power
+Units=W
+Format=
+Formula=
+Provider=AIDA
+ID=TSUME_CPU_POWER
+[Source6]
+Name=CPU clock
+Units=GHz
+Format=%.2f
+Formula=x / 1000
+Provider=AIDA
+ID=TSUME_CPU_CLOCK
+[Source7]
+Name=GPU1 power
+Units=W
+Format=
+Formula=
+Provider=AIDA
+ID=TSUME_GPU_POWER
+[Source8]
+Name=GPU1 memory usage
+Units=GB
+Format=%.1f
+Formula=x / 1024
+Provider=AIDA
+ID=TSUME_GPU_VRAM
+[Source9]
+Name=Temp warn threshold
+Units=°C
+Format=%.0f
+Formula=validate(x) ? x : 75
+Provider=AIDA
+ID=TSUME_TEMP_WARN
+[Source10]
+Name=Temp hot threshold
+Units=°C
+Format=%.0f
+Formula=validate(x) ? x : 85
+Provider=AIDA
+ID=TSUME_TEMP_HOT
+[Source11]
+Name=Temperature tier
+Units=
+Format=%.0f
+Formula=validate("CPU temperature") ? ("CPU temperature" >= "Temp hot threshold" ? 2 : ("CPU temperature" >= "Temp warn threshold" ? 1 : 0)) : 0
+Provider=AIDA
+ID=TSUME_OVERLAY_LEVEL
+[Source12]
+Name=CPU usage
+Units=%
+Format=
+Formula=
+Provider=HAL
+ID=CPU usage
+[Source13]
+Name=GPU1 usage
+Units=%
+Format=
+Formula=
+Provider=HAL
+ID=GPU1 usage
+[Source14]
+Name=GPU clock
+Units=GHz
+Format=%.2f
+Formula=x / 1000
+Provider=HAL
+ID=GPU1 clock
+[Source15]
+Name=RAM usage
+Units=GB
+Format=%.1f
+Formula=x / 1024
+Provider=HAL
+ID=RAM usage
+[Source16]
+Name=Framerate 1 Low
+Units=FPS
+Format=%.0f
+Formula=1000 / percentile("Frametime", 99)
+Provider=HAL
+ID=Stub
+[Source17]
+Name=Framerate 01 Low
+Units=FPS
+Format=%.0f
+Formula=1000 / percentile("Frametime", 99.9)
+Provider=HAL
+ID=Stub
+[Source18]
+Name=PX_0
+Units=
+Format=%.0f
+Formula=validate(x) ? x : 24
+Provider=AIDA
+ID=TSUME_POS_X
+[Source19]
+Name=PX_8
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 8
+Provider=AIDA
+ID=TSUME_POS_X
+[Source20]
+Name=PX_10
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 10
+Provider=AIDA
+ID=TSUME_POS_X
+[Source21]
+Name=PX_66
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 66
+Provider=AIDA
+ID=TSUME_POS_X
+[Source22]
+Name=PX_76
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 76
+Provider=AIDA
+ID=TSUME_POS_X
+[Source23]
+Name=PX_88
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 88
+Provider=AIDA
+ID=TSUME_POS_X
+[Source24]
+Name=PX_123
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 123
+Provider=AIDA
+ID=TSUME_POS_X
+[Source25]
+Name=PX_139
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 139
+Provider=AIDA
+ID=TSUME_POS_X
+[Source26]
+Name=PX_150
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 150
+Provider=AIDA
+ID=TSUME_POS_X
+[Source27]
+Name=PX_165
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 165
+Provider=AIDA
+ID=TSUME_POS_X
+[Source28]
+Name=PX_180
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 180
+Provider=AIDA
+ID=TSUME_POS_X
+[Source29]
+Name=PX_213
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 213
+Provider=AIDA
+ID=TSUME_POS_X
+[Source30]
+Name=PX_249
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 249
+Provider=AIDA
+ID=TSUME_POS_X
+[Source31]
+Name=PX_262
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 262
+Provider=AIDA
+ID=TSUME_POS_X
+[Source32]
+Name=PX_294
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 294
+Provider=AIDA
+ID=TSUME_POS_X
+[Source33]
+Name=PX_327
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 327
+Provider=AIDA
+ID=TSUME_POS_X
+[Source34]
+Name=PX_357
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 357
+Provider=AIDA
+ID=TSUME_POS_X
+[Source35]
+Name=PX_366
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 366
+Provider=AIDA
+ID=TSUME_POS_X
+[Source36]
+Name=PX_400
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 400
+Provider=AIDA
+ID=TSUME_POS_X
+[Source37]
+Name=PX_423
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 423
+Provider=AIDA
+ID=TSUME_POS_X
+[Source38]
+Name=PX_463
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 463
+Provider=AIDA
+ID=TSUME_POS_X
+[Source39]
+Name=PX_506
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 506
+Provider=AIDA
+ID=TSUME_POS_X
+[Source40]
+Name=PX_579
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 579
+Provider=AIDA
+ID=TSUME_POS_X
+[Source41]
+Name=PY_0
+Units=
+Format=%.0f
+Formula=validate(x) ? x : 24
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source42]
+Name=PY_4
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 4
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source43]
+Name=PY_6
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 6
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source44]
+Name=PY_10
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 10
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source45]
+Name=PY_30
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 30
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source46]
+Name=PY_34
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 34
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source47]
+Name=PY_36
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 36
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source48]
+Name=PY_38
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 38
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source49]
+Name=PY_40
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 40
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source50]
+Name=PY_44
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 44
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source51]
+Name=PY_60
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 60
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source52]
+Name=PY_64
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 64
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source53]
+Name=PY_68
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 68
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source54]
+Name=PY_94
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 94
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source55]
+Name=PY_98
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 98
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source56]
+Name=PY_130
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 130
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source57]
+Name=PY_160
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 160
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source58]
+Name=PY_164
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 164
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source59]
+Name=PY_190
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 190
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source60]
+Name=PY_194
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 194
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source61]
+Name=PY_220
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 220
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source62]
+Name=PY_224
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 224
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source63]
+Name=PY_250
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 250
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source64]
+Name=PY_254
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 254
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source65]
+Name=PY_284
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 284
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source66]
+Name=PY_288
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 288
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source67]
+Name=PY_314
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 314
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source68]
+Name=PY_318
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 318
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source69]
+Name=PY_344
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 344
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source70]
+Name=PY_348
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 348
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source71]
+Name=PY_374
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 374
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source72]
+Name=PY_378
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 378
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source73]
+Name=PY_408
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 408
+Provider=AIDA
+ID=TSUME_POS_Y
+[Source74]
+Name=PY_412
+Units=
+Format=%.0f
+Formula=(validate(x) ? x : 24) + 412
+Provider=AIDA
+ID=TSUME_POS_Y
+[Layer0]
+Name=Box
+VisibilitySource=Tsume level 1 visible
+Text=<P=%PX_0%,%PY_0%><L0><E=72,72><I=72,72,0,0,72,72>
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+[Layer1]
+Name=FPS
+VisibilitySource=Tsume level 1 visible
+Text=<P=%PX_0%,%PY_10%><L1><E=72,36,4>%Framerate%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer2]
+Name=FPS unit
+VisibilitySource=Tsume level 1 visible
+Text=<P=%PX_0%,%PY_44%><L2><E=72,19,4>FPS\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer3]
+Name=Box
+VisibilitySource=Tsume level 2 visible
+Text=<P=%PX_0%,%PY_0%><L3><E=452,72><I=452,72,0,0,452,72>
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+[Layer4]
+Name=CPU label
+VisibilitySource=Tsume level 2 visible
+Text=<P=%PX_10%,%PY_6%><L4>CPU
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=3399FF
+[Layer5]
+Name=CPU usage
+VisibilitySource=Tsume level 2 visible
+Text=<P=%PX_66%,%PY_6%><L5><E=54,36,2>%CPU usage%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer6]
+Name=CPU usage unit
+VisibilitySource=Tsume level 2 visible
+Text=<P=%PX_123%,%PY_10%><L6>%
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer7]
+Name=CPU power
+VisibilitySource=Tsume level 2 visible
+Text=<P=%PX_150%,%PY_6%><L7><E=60,36,2>%CPU power%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer8]
+Name=CPU power unit
+VisibilitySource=Tsume level 2 visible
+Text=<P=%PX_213%,%PY_10%><L8>W
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer9]
+Name=FPS
+VisibilitySource=Tsume level 2 visible
+Text=<P=%PX_262%,%PY_6%><L9><E=62,36,2>%Framerate%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer10]
+Name=FPS unit
+VisibilitySource=Tsume level 2 visible
+Text=<P=%PX_327%,%PY_10%><L10>FPS
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer11]
+Name=1% low
+VisibilitySource=Tsume level 2 visible
+Text=<P=%PX_366%,%PY_6%><L11><E=54,36,2>%Framerate 1 Low%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer12]
+Name=1% low unit
+VisibilitySource=Tsume level 2 visible
+Text=<P=%PX_423%,%PY_10%><L12>1%
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer13]
+Name=GPU label
+VisibilitySource=Tsume level 2 visible
+Text=<P=%PX_10%,%PY_36%><L13>GPU
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=FFD800
+[Layer14]
+Name=GPU usage
+VisibilitySource=Tsume level 2 visible
+Text=<P=%PX_66%,%PY_36%><L14><E=54,36,2>%GPU1 usage%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer15]
+Name=GPU usage unit
+VisibilitySource=Tsume level 2 visible
+Text=<P=%PX_123%,%PY_40%><L15>%
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer16]
+Name=GPU power
+VisibilitySource=Tsume level 2 visible
+Text=<P=%PX_150%,%PY_36%><L16><E=60,36,2>%GPU1 power%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer17]
+Name=GPU power unit
+VisibilitySource=Tsume level 2 visible
+Text=<P=%PX_213%,%PY_40%><L17>W
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer18]
+Name=Temperature
+VisibilitySource=Tsume level 2 visible
+Text=<P=%PX_262%,%PY_36%><L18><E=62,36,2>%CPU temperature%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40,,1,FF9F0A,1,2,FF453A,2,(Temperature tier,1)
+[Layer19]
+Name=Temperature unit
+VisibilitySource=Tsume level 2 visible
+Text=<P=%PX_327%,%PY_40%><L19>°C
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer20]
+Name=Frametime
+VisibilitySource=Tsume level 2 visible
+Text=<P=%PX_366%,%PY_36%><L20><E=54,36,2><FT>\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer21]
+Name=Frametime unit
+VisibilitySource=Tsume level 2 visible
+Text=<P=%PX_423%,%PY_40%><L21>ms
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer22]
+Name=Box
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_0%,%PY_0%><L22><E=686,93><I=686,93,0,0,686,93>
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+[Layer23]
+Name=CPU label
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_10%,%PY_0%><L23>CPU
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=3399FF
+[Layer24]
+Name=CPU usage
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_76%,%PY_0%><L24><E=60,36,2>%CPU usage%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer25]
+Name=CPU usage unit
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_139%,%PY_4%><L25>%
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer26]
+Name=CPU clock
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_180%,%PY_0%><L26><E=66,36,2>%CPU clock%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer27]
+Name=CPU clock unit
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_249%,%PY_4%><L27>GHz
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer28]
+Name=CPU power
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_294%,%PY_0%><L28><E=60,36,2>%CPU power%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer29]
+Name=CPU power unit
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_357%,%PY_4%><L29>W
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer30]
+Name=Temperature
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_400%,%PY_0%><L30><E=60,36,2>%CPU temperature%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40,,1,FF9F0A,1,2,FF453A,2,(Temperature tier,1)
+[Layer31]
+Name=Temperature unit
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_463%,%PY_4%><L31>°C
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer32]
+Name=RAM
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_506%,%PY_0%><L32><E=70,36,2>%RAM usage%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer33]
+Name=RAM unit
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_579%,%PY_4%><L33>GB
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer34]
+Name=GPU label
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_10%,%PY_30%><L34>GPU
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=FFD800
+[Layer35]
+Name=GPU usage
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_76%,%PY_30%><L35><E=60,36,2>%GPU1 usage%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer36]
+Name=GPU usage unit
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_139%,%PY_34%><L36>%
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer37]
+Name=GPU clock
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_180%,%PY_30%><L37><E=66,36,2>%GPU clock%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer38]
+Name=GPU clock unit
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_249%,%PY_34%><L38>GHz
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer39]
+Name=GPU power
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_294%,%PY_30%><L39><E=60,36,2>%GPU1 power%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer40]
+Name=GPU power unit
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_357%,%PY_34%><L40>W
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer41]
+Name=VRAM
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_506%,%PY_30%><L41><E=70,36,2>%GPU1 memory usage%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer42]
+Name=VRAM unit
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_579%,%PY_34%><L42>GB
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer43]
+Name=FPS label
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_10%,%PY_60%><L43>FPS
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer44]
+Name=FPS
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_76%,%PY_60%><L44><E=60,36,2>%Framerate%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer45]
+Name=FPS unit
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_139%,%PY_64%><L45>FPS
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer46]
+Name=Frametime
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_180%,%PY_60%><L46><E=66,36,2><FT>\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer47]
+Name=Frametime unit
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_249%,%PY_64%><L47>ms
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer48]
+Name=1% low
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_294%,%PY_60%><L48><E=60,36,2>%Framerate 1 Low%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer49]
+Name=1% low unit
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_357%,%PY_64%><L49>1%
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer50]
+Name=0.1% low
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_400%,%PY_60%><L50><E=60,36,2>%Framerate 01 Low%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer51]
+Name=0.1% low unit
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_463%,%PY_64%><L51>0.1%
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer52]
+Name=Frametime graph
+VisibilitySource=Tsume level 3 visible
+Text=<P=%PX_506%,%PY_68%><L52><E=170,22><G=Frametime,0,0,1,0,40,0>
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer53]
+Name=Box
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_0%,%PY_0%><L53><E=225,464><I=225,464,0,0,225,464>
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+[Layer54]
+Name=FPS label
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_8%,%PY_4%><L54>FPS
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer55]
+Name=FPS
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_88%,%PY_4%><L55><E=74,36,2>%Framerate%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer56]
+Name=1% label
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_8%,%PY_34%><L56>1%
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer57]
+Name=1% low
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_88%,%PY_34%><L57><E=74,36,2>%Framerate 1 Low%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer58]
+Name=1% low unit
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_165%,%PY_38%><L58>FPS
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer59]
+Name=0.1% label
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_8%,%PY_64%><L59>0.1%
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer60]
+Name=0.1% low
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_88%,%PY_64%><L60><E=74,36,2>%Framerate 01 Low%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer61]
+Name=0.1% low unit
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_165%,%PY_68%><L61>FPS
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer62]
+Name=FT label
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_8%,%PY_94%><L62>FT
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer63]
+Name=Frametime
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_88%,%PY_94%><L63><E=74,36,2><FT>\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer64]
+Name=Frametime unit
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_165%,%PY_98%><L64>ms
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer65]
+Name=CPU label
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_8%,%PY_160%><L65>CPU
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=3399FF
+[Layer66]
+Name=CPU usage
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_88%,%PY_160%><L66><E=74,36,2>%CPU usage%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer67]
+Name=CPU usage unit
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_165%,%PY_164%><L67>%
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer68]
+Name=CLK label
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_8%,%PY_190%><L68>CLK
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=3399FF
+[Layer69]
+Name=CPU clock
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_88%,%PY_190%><L69><E=74,36,2>%CPU clock%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer70]
+Name=CPU clock unit
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_165%,%PY_194%><L70>GHz
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer71]
+Name=PWR label
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_8%,%PY_220%><L71>PWR
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=3399FF
+[Layer72]
+Name=CPU power
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_88%,%PY_220%><L72><E=74,36,2>%CPU power%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer73]
+Name=CPU power unit
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_165%,%PY_224%><L73>W
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer74]
+Name=RAM label
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_8%,%PY_250%><L74>RAM
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=3399FF
+[Layer75]
+Name=RAM
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_88%,%PY_250%><L75><E=74,36,2>%RAM usage%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer76]
+Name=RAM unit
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_165%,%PY_254%><L76>GB
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer77]
+Name=GPU label
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_8%,%PY_284%><L77>GPU
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=FFD800
+[Layer78]
+Name=GPU usage
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_88%,%PY_284%><L78><E=74,36,2>%GPU1 usage%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer79]
+Name=GPU usage unit
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_165%,%PY_288%><L79>%
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer80]
+Name=CLK label
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_8%,%PY_314%><L80>CLK
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=FFD800
+[Layer81]
+Name=GPU clock
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_88%,%PY_314%><L81><E=74,36,2>%GPU clock%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer82]
+Name=GPU clock unit
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_165%,%PY_318%><L82>GHz
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer83]
+Name=PWR label
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_8%,%PY_344%><L83>PWR
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=FFD800
+[Layer84]
+Name=GPU power
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_88%,%PY_344%><L84><E=74,36,2>%GPU1 power%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer85]
+Name=GPU power unit
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_165%,%PY_348%><L85>W
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer86]
+Name=MEM label
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_8%,%PY_374%><L86>MEM
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=FFD800
+[Layer87]
+Name=VRAM
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_88%,%PY_374%><L87><E=74,36,2>%GPU1 memory usage%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40
+[Layer88]
+Name=VRAM unit
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_165%,%PY_378%><L88>GB
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer89]
+Name=TEMP label
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_8%,%PY_408%><L89>TEMP
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=E0E0E0
+[Layer90]
+Name=Temperature
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_88%,%PY_408%><L90><E=74,36,2>%CPU temperature%\r
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+Size=200
+TextColor=40FF40,,1,FF9F0A,1,2,FF453A,2,(Temperature tier,1)
+[Layer91]
+Name=Temperature unit
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_165%,%PY_412%><L91>°C
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40
+[Layer92]
+Name=Frametime graph
+VisibilitySource=Tsume level 4 visible
+Text=<P=%PX_8%,%PY_130%><L92><E=209,22><G=Frametime,0,0,1,0,40,10>
+PositionX=0
+PositionY=0
+ExtentX=0
+ExtentY=0
+ExtentOrigin=0
+TextColor=40FF40

@@ -13,6 +13,20 @@ public enum RtssOverlayLevel
     Full = 4,
 }
 
+/// <summary>
+/// Look of Tsume's overlay: one OverlayEditor layout per theme, each covering all four levels with the same
+/// bounding boxes, so placement works the same for every theme.
+/// </summary>
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum RtssOverlayTheme
+{
+    /// <summary>realHfde's Essential Dark panels with usage rings.</summary>
+    Essential = 0,
+
+    /// <summary>MSI Afterburner-style text: coloured group labels and large green values.</summary>
+    Classic = 1,
+}
+
 /// <summary>Screen anchor preset (or free-dragged custom position) for an individual FPS overlay level.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum RtssOverlayAlignment
@@ -175,6 +189,9 @@ public sealed record RtssSettings
     public bool UseTsumeOverlay { get; init; } = true;
 
     public RtssOverlayLevel Level { get; init; } = RtssOverlayLevel.Off;
+
+    /// <summary>Which layout RTSS's OverlayEditor draws. Changing it restarts RTSS once no game is hooked.</summary>
+    public RtssOverlayTheme Theme { get; init; } = RtssOverlayTheme.Essential;
 
     /// <summary>Last non-Off level shown, restored when toggling the FPS overlay back on via a shortcut.</summary>
     public RtssOverlayLevel LastActiveLevel { get; init; } = RtssOverlayLevel.Fps;

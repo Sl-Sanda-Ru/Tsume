@@ -188,6 +188,12 @@ public sealed class RtssViewModel : LayerViewModel
         Strings.RtssLevelFull,
     ];
 
+    public IReadOnlyList<string> Themes { get; } =
+    [
+        Strings.RtssThemeEssential,
+        Strings.RtssThemeClassic,
+    ];
+
     public IReadOnlyList<string> FrameCapModes { get; } =
     [
         Strings.ChoiceOff,
@@ -510,6 +516,27 @@ public sealed class RtssViewModel : LayerViewModel
 
     public bool IsTsumeOverlayShown => UseTsumeOverlay && LevelIndex > 0;
 
+    /// <summary>Index into <see cref="Themes"/>, matching <see cref="RtssOverlayTheme"/>.</summary>
+    public int ThemeIndex
+    {
+        get;
+        set
+        {
+            var clamped = Math.Clamp(value, 0, Themes.Count - 1);
+            if (!Set(ref field, clamped)) return;
+
+            Notify(nameof(LevelDetail));
+
+            if (!_absorbing)
+            {
+                _service.ApplySettings(_service.Settings with { Theme = (RtssOverlayTheme)clamped });
+                Status = DefaultStatus();
+            }
+        }
+    }
+
+    private bool IsClassicTheme => (RtssOverlayTheme)ThemeIndex == RtssOverlayTheme.Classic;
+
     public string PositionHeading =>
         LevelIndex > 0 && LevelIndex < Levels.Count ? Strings.RtssPositionHeading(Levels[LevelIndex]) : "";
 
@@ -574,10 +601,10 @@ public sealed class RtssViewModel : LayerViewModel
 
     public string LevelDetail => (RtssOverlayLevel)LevelIndex switch
     {
-        RtssOverlayLevel.Fps      => Strings.RtssLevelFpsDetail,
-        RtssOverlayLevel.Bar      => Strings.RtssLevelBarDetail,
-        RtssOverlayLevel.Detailed => Strings.RtssLevelDetailedDetail,
-        RtssOverlayLevel.Full     => Strings.RtssLevelFullDetail,
+        RtssOverlayLevel.Fps      => IsClassicTheme ? Strings.RtssClassicFpsDetail : Strings.RtssLevelFpsDetail,
+        RtssOverlayLevel.Bar      => IsClassicTheme ? Strings.RtssClassicBarDetail : Strings.RtssLevelBarDetail,
+        RtssOverlayLevel.Detailed => IsClassicTheme ? Strings.RtssClassicDetailedDetail : Strings.RtssLevelDetailedDetail,
+        RtssOverlayLevel.Full     => IsClassicTheme ? Strings.RtssClassicFullDetail : Strings.RtssLevelFullDetail,
         _                         => Strings.RtssLevelOffDetail,
     };
 
@@ -813,6 +840,7 @@ public sealed class RtssViewModel : LayerViewModel
         UseTsumeOverlay = settings.UseTsumeOverlay;
         SkipAntiCheatGames = settings.SkipAntiCheatGames;
         LevelIndex = (int)settings.Level;
+        ThemeIndex = (int)settings.Theme;
         CustomCap = Math.Clamp(settings.CustomFrameRateLimit, RtssSettings.MinCustomFps, RtssSettings.MaxCustomFps);
 
         if (osdVisible is { } visible) IsOsdVisible = visible;
@@ -860,6 +888,7 @@ public sealed class RtssViewModel : LayerViewModel
         UseTsumeOverlay = settings.UseTsumeOverlay;
         SkipAntiCheatGames = settings.SkipAntiCheatGames;
         LevelIndex = (int)settings.Level;
+        ThemeIndex = (int)settings.Theme;
         CustomCap = Math.Clamp(settings.CustomFrameRateLimit, RtssSettings.MinCustomFps, RtssSettings.MaxCustomFps);
         _absorbing = false;
 

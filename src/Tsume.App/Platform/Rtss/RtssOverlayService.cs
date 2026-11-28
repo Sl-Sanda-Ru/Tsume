@@ -567,7 +567,8 @@ public sealed class RtssOverlayService : IDisposable
     /// <summary>
     /// Saves new overlay settings and applies them:
     /// - Level and placement changes update <c>AIDA64_SensorValues</c> live, with no helper call and no RTSS restart.
-    /// - Toggling <see cref="RtssSettings.UseTsumeOverlay"/> updates OverlayEditor immediately (deferring any RTSS restart while a game is hooked).
+    /// - Toggling <see cref="RtssSettings.UseTsumeOverlay"/> or changing <see cref="RtssSettings.Theme"/> updates OverlayEditor
+    ///   immediately (deferring any RTSS restart while a game is hooked).
     /// </summary>
     public void ApplySettings(RtssSettings next)
     {
@@ -580,7 +581,8 @@ public sealed class RtssOverlayService : IDisposable
         _settings = next;
 
         var pluginChanged = previous.UseTsumeOverlay != next.UseTsumeOverlay
-            || previous.OverlayClaimed != next.OverlayClaimed;
+            || previous.OverlayClaimed != next.OverlayClaimed
+            || previous.Theme != next.Theme;
         var levelChanged = previous.Level != next.Level;
         var touchDragChanged = previous.TouchDragEnabled != next.TouchDragEnabled;
         var placementChanged = !Equals(previous.GetPlacement(next.Level), next.GetPlacement(next.Level));
@@ -959,11 +961,12 @@ public sealed class RtssOverlayService : IDisposable
             await RestoreLegacyAppearanceAsync().ConfigureAwait(false);
 
             var layout = IsOverlayPluginWanted ? "tsume" : null;
+            var theme = _settings.Theme == RtssOverlayTheme.Classic ? "classic" : "essential";
             HelperReply reply = HelperReply.Failure("offline");
             var attempts = autoStartIfWanted ? 5 : 1;
             for (var attempt = 1; attempt <= attempts; attempt++)
             {
-                reply = await _helper.SendAsync(new SetRtssOverlay(layout)).ConfigureAwait(false);
+                reply = await _helper.SendAsync(new SetRtssOverlay(layout, theme)).ConfigureAwait(false);
                 if (reply.Ok || !reply.Unreachable || attempt == attempts || _disposed) break;
                 await Task.Delay(1000).ConfigureAwait(false);
             }

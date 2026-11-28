@@ -565,6 +565,14 @@ public static class Strings
     public static string RtssLevelBar => Find();
     public static string RtssLevelDetailed => Find();
     public static string RtssLevelFull => Find();
+    public static string RtssThemeHeading => Find();
+    public static string RtssThemeEssential => Find();
+    public static string RtssThemeClassic => Find();
+    public static string RtssThemeDetail => Find();
+    public static string RtssClassicFpsDetail => Find();
+    public static string RtssClassicBarDetail => Find();
+    public static string RtssClassicDetailedDetail => Find();
+    public static string RtssClassicFullDetail => Find();
 
     public static string RtssLevelOffDetail => Find();
     public static string RtssLevelFpsDetail => Find();
