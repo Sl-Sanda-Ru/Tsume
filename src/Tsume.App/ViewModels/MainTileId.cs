@@ -17,4 +17,5 @@ public enum MainTileId
     SteamBigPicture,
     XboxGameBar,
     CpuBoost,
+    CloseApp,
 }

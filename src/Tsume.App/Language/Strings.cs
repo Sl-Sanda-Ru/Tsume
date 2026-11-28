@@ -664,6 +664,9 @@ public static class Strings
     public static string TileCpuBoostOn => Find();
     public static string TileCpuBoostOff => Find();
     public static string TileCpuBoostUnavailable => Find();
+    public static string TileCloseApp => Find();
+    public static string TileCloseAppConfirm(string app) => Fill(Find(), app);
+    public static string TileCloseAppNothing => Find();
     public static string HardwareButtonsHeading => Find();
     public static string GameBarButton => Find();
     public static string GameBarDefault => Find();

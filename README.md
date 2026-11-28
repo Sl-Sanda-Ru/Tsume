@@ -38,7 +38,7 @@
 
 #### System & Personalization
 - Display brightness, refresh rate switcher, and speaker volume/mute
-- **Quick actions:** touch keyboard, screenshot, Task Manager, show desktop, Steam Big Picture, and Xbox Game Bar
+- **Quick actions:** touch keyboard, screenshot, Task Manager, show desktop, Steam Big Picture, Xbox Game Bar, and close the app in front
 - **Power menu:** hibernate, lock, restart, and shut down
 - **Customizable main panel tiles:** pick and reorder the quick tiles you want
 - **Themes:** eight built-in presets, or custom accent, background, and text colors

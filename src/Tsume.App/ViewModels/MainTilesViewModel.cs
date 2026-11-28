@@ -48,6 +48,7 @@ public sealed class MainTilesViewModel : LayerViewModel
         MainTileId.SteamBigPicture,
         MainTileId.XboxGameBar,
         MainTileId.CpuBoost,
+        MainTileId.CloseApp,
     ];
 
     private readonly SavedState _state;
@@ -220,6 +221,7 @@ public sealed class MainTilesViewModel : LayerViewModel
         Register(MainTileId.SteamBigPicture, Glyphs.Game, Strings.TileSteam);
         Register(MainTileId.XboxGameBar, Glyphs.Buttons, Strings.TileGameBar);
         Register(MainTileId.CpuBoost, Glyphs.Chip, Strings.TileCpuBoost);
+        Register(MainTileId.CloseApp, Glyphs.CloseApp, Strings.TileCloseApp);
     }
 
     private void Register(MainTileId id, string glyph, string label)

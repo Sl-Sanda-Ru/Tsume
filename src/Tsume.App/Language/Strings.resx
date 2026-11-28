@@ -940,6 +940,12 @@
   <data name="TileCpuBoostOn" xml:space="preserve"><value>On</value></data>
   <data name="TileCpuBoostOff" xml:space="preserve"><value>Off</value></data>
   <data name="TileCpuBoostUnavailable" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="TileCloseApp" xml:space="preserve"><value>Close app</value></data>
+  <data name="TileCloseAppConfirm" xml:space="preserve">
+    <value>Tap again: {0}</value>
+    <comment>{0} = window title or process name of the app that will be closed</comment>
+  </data>
+  <data name="TileCloseAppNothing" xml:space="preserve"><value>Nothing to close</value></data>
 
   <data name="HardwareButtonsHeading" xml:space="preserve"><value>DEDICATED BUTTONS</value></data>
   <data name="GameBarButton" xml:space="preserve"><value>Game Bar button</value></data>

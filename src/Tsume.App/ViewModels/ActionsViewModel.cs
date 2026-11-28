@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Threading;
 using Tsume.App.Language;
 using Tsume.App.Mvvm;
 using Tsume.App.Platform;
@@ -13,6 +14,10 @@ namespace Tsume.App.ViewModels;
 public sealed class ActionsViewModel : Observable
 {
     private readonly Dictionary<MainTileId, MainTileViewModel> _catalog = [];
+
+    /// <summary>How long the Close app tile waits for the confirming second tap.</summary>
+    private readonly DispatcherTimer _closeAppDisarm = new() { Interval = TimeSpan.FromSeconds(3) };
+    private ForegroundApp.Target? _closeTarget;
 
     /// <param name="dismiss">Closes the panel and completes once it is fully off screen.</param>
     public ActionsViewModel(Func<Task> dismiss)
@@ -26,6 +31,24 @@ public sealed class ActionsViewModel : Observable
         Desktop         = new AsyncCommand(async () => { await dismiss(); QuickActions.ShowDesktop(); });
         SteamBigPicture = new AsyncCommand(async () => { await dismiss(); QuickActions.OpenSteamBigPicture(); });
         XboxGameBar     = new AsyncCommand(async () => { await dismiss(); QuickActions.OpenGameBar(); });
+
+        // Ending an app loses anything unsaved, so the first tap only names the target and a second tap closes it.
+        _closeAppDisarm.Tick += (_, _) => DisarmCloseApp();
+        CloseApp = new AsyncCommand(async () =>
+        {
+            if (!IsCloseAppArmed)
+            {
+                ArmCloseApp();
+                return;
+            }
+
+            var target = _closeTarget;
+            DisarmCloseApp();
+            if (target is null) return;
+
+            await dismiss();
+            ForegroundApp.Close(target);
+        });
     }
 
     public ICommand CycleRefreshRate { get; }
@@ -35,6 +58,12 @@ public sealed class ActionsViewModel : Observable
     public ICommand Desktop { get; }
     public ICommand SteamBigPicture { get; }
     public ICommand XboxGameBar { get; }
+    public ICommand CloseApp { get; }
+
+    /// <summary>True between the first tap on Close app and the confirming second tap.</summary>
+    public bool IsCloseAppArmed { get; private set => Set(ref field, value); }
+
+    public string CloseAppDetail { get; private set => Set(ref field, value); } = "";
 
     /// <summary>The tiles currently displayed on the main screen, in the user's chosen order.</summary>
     public ObservableCollection<MainTileViewModel> VisibleTiles { get; } = [];
@@ -63,7 +92,11 @@ public sealed class ActionsViewModel : Observable
 
     public bool IsHighRefreshRate => RefreshRate > 60;
 
-    public void Refresh() => RefreshRate = DisplayMode.CurrentRefreshRate();
+    public void Refresh()
+    {
+        RefreshRate = DisplayMode.CurrentRefreshRate();
+        DisarmCloseApp();
+    }
 
     /// <summary>Builds the catalog of all main-screen tiles and binds their live states.</summary>
     public void InitializeTiles(
@@ -121,6 +154,10 @@ public sealed class ActionsViewModel : Observable
                 detail: () => cpuBoost.Detail,
                 isOn: () => cpuBoost.IsOn,
                 propertyNames: [nameof(CpuBoostViewModel.Detail), nameof(CpuBoostViewModel.IsOn)]);
+
+        Add(MainTileId.CloseApp, Glyphs.CloseApp, Strings.TileCloseApp, CloseApp)
+            .Watch(this, detail: () => CloseAppDetail, isOn: () => IsCloseAppArmed,
+                propertyNames: [nameof(CloseAppDetail), nameof(IsCloseAppArmed)]);
     }
 
     /// <summary>Updates the main screen's visible tiles and column count.</summary>
@@ -159,6 +196,25 @@ public sealed class ActionsViewModel : Observable
         var tile = new MainTileViewModel(id, glyph, label, command);
         _catalog[id] = tile;
         return tile;
+    }
+
+    /// <summary>First tap: names the app that was in front when the panel opened, or says there is nothing to close.</summary>
+    private void ArmCloseApp()
+    {
+        _closeTarget = ForegroundApp.Find(Shell.ForegroundWindow.BehindPanel);
+        IsCloseAppArmed = _closeTarget is not null;
+        CloseAppDetail = _closeTarget is { } target ? Strings.TileCloseAppConfirm(target.Name) : Strings.TileCloseAppNothing;
+
+        _closeAppDisarm.Stop();
+        _closeAppDisarm.Start();
+    }
+
+    private void DisarmCloseApp()
+    {
+        _closeAppDisarm.Stop();
+        _closeTarget = null;
+        IsCloseAppArmed = false;
+        CloseAppDetail = "";
     }
 
     /// <summary>Steps to the next rate the display offers, wrapping back to the lowest.</summary>

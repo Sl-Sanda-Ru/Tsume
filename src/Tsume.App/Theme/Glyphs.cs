@@ -36,6 +36,7 @@ public static class Glyphs
     public const string Pause       ="";
     public const string Share       = "\uE72D";   // box with an arrow out
     public const string Quit        = "";   // cross
+    public const string CloseApp    = "";   // window close cross
 
     public const string Upscaling   = "";   // arrows to the corners
     public const string Game        = "";
