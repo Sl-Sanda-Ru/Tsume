@@ -47,9 +47,12 @@ public static class ClassicOverlayFormatter
 
     private const string Graph = "<OBJ=00000000>";
 
-    /// <summary>Text size in percent of RTSS's OSD font; units are drawn at <see cref="UnitSize"/>.</summary>
-    private const int TextSize = 200;
-    private const int UnitSize = 100;
+    /// <summary>
+    /// Text size in percent of the OSD font, and the units' size. While OverlayEditor's Essential layout is loaded it
+    /// sets that font to 14 px, so these give 18 px text and 9 px units, the size of Afterburner's default OSD.
+    /// </summary>
+    private const int TextSize = 130;
+    private const int UnitSize = 65;
     private const string Missing = "--";
 
     /// <summary>True when <paramref name="level"/> draws RTSS's frametime graph, which the slot's buffer must then hold.</summary>
@@ -61,8 +64,7 @@ public static class ClassicOverlayFormatter
         var text = new StringBuilder(1024);
 
         // The position comes first: Tsume finds the drawn overlay by it (RtssSharedMemory.IsTsumeSlotAtPosition).
-        // <A0=-3> right-aligns values in a three-character field. <S0> is the text size and <S1> the units' size, both
-        // RTSS's own native charsets (200% and 100%), so the larger text stays sharp.
+        // <A0=-3> right-aligns values in a three-character field. <S0> is the text size and <S1> the units' size.
         text.Append(CultureInfo.InvariantCulture, $"<P={x},{y}><A0=-3><S0={TextSize}><S1={UnitSize}><S0>");
 
         switch (level)
